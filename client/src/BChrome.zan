@@ -1,0 +1,439 @@
+using System;
+using System.Collections.Generic;
+using Kit;
+
+// 棋类通用界面：配色、面板、卡片按钮、滑条、开关、设置页、暂停菜单、成就页与弹窗、新手引导遮罩、转场。
+public class BPal {
+    public static int bgTop = 0xFF3A2416;
+    public static int bgBot = 0xFF140B06;
+    public static int glow = 0xFF6A4424;
+    public static int panTop = 0xFF3F1F14;
+    public static int panBot = 0xFF24110A;
+    public static int edge = 0xFF8A6030;
+    public static int gold = 0xFFF2D58C;
+    public static int text = 0xFFF6EAD2;
+    public static int sub = 0xFFCDB58A;
+    public static int dim = 0x90CDB58A;
+    public static int btn = 0xFFB0452B;
+    public static int btn2 = 0xFF4A3A2A;
+    public static int good = 0xFF5BC98A;
+    public static int bad = 0xFFFF7A5C;
+    public static int ink = 0xFF120A06;
+}
+
+public class Chrome {
+    // ---- 背景：渐变 + 光晕 + 漂浮光点 + 暗角 ----
+    public static void Backdrop(double t, bool motes) {
+        G.VGrad(-G.ox, -G.oy, G.stageW, G.stageH, BPal.bgTop, BPal.bgBot);
+        G.Glow(560 + Math.Sin(t * 0.13) * 60, 330, 720, BPal.glow, 110);
+        if (motes) {
+            for (int i = 0; i < 26; i = i + 1) {
+                double sp = 8 + (i * 37 % 23);
+                double x = (i * 211 % 1280) + Math.Sin(t * 0.4 + i) * 30;
+                double y = 740 - ((t * sp + i * 97) % 780);
+                double a = 0.10 + 0.12 * Math.Abs(Math.Sin(t * 0.7 + i * 1.3));
+                G.Glow(x, y, 6 + (i % 4) * 3, G.A(BPal.gold, a), 160);
+            }
+        }
+        // 暗角
+        G.Rect(-G.ox, -G.oy, G.stageW, 40, 0x22000000);
+        G.Rect(-G.ox, G.H + G.oy - 40, G.stageW, 40, 0x22000000);
+    }
+
+    public static void Panel(double x, double y, double w, double h, double r) {
+        G.Shadow(x, y + 6, w, h, r, 22, 0xA0000000);
+        G.RGrad(x, y, w, h, r, BPal.panTop, BPal.panBot);
+        G.RStroke(x, y, w, h, r, BPal.edge, 2);
+        G.RStroke(x + 5, y + 5, w - 10, h - 10, r - 4, G.A(BPal.gold, 0.18), 1);
+        G.Line(x + r, y + 2.5, x + w - r, y + 2.5, 0x30FFFFFF, 1.2);
+    }
+    public static void Header(double cx, double y, string s, double size) {
+        double w = G.Measure(s, size) * 1.16 + 6;
+        G.Line(cx - w / 2 - 70, y, cx - w / 2 - 16, y, G.A(BPal.gold, 0.5), 1.5);
+        G.Line(cx + w / 2 + 16, y, cx + w / 2 + 70, y, G.A(BPal.gold, 0.5), 1.5);
+        G.Diamond(cx - w / 2 - 12, y, 4, BPal.gold);
+        G.Diamond(cx + w / 2 + 12, y, 4, BPal.gold);
+        G.TextC(cx + 1.5, y + 2, s, 0x90000000, size, true);
+        G.TextC(cx, y, s, BPal.gold, size, true);
+    }
+    public static void Title(double cx, double cy, string s, double size, double t) {
+        double bob = Math.Sin(t * 1.4) * 3;
+        G.Glow(cx, cy + bob, size * 2.4, G.A(BPal.gold, 0.18), 120);
+        G.TextC(cx + 4, cy + bob + 6, s, 0xB0000000, size, true);
+        G.TextC(cx, cy + bob, s, BPal.gold, size, true);
+        double sweep = ((t * 0.35) % 1.6) - 0.3;
+        if (sweep > 0 && sweep < 1) {
+            double w = G.Measure(s, size);
+            G.Glow(cx - w / 2 + w * sweep, cy + bob, size * 0.6, 0x50FFFFFF, 140);
+        }
+    }
+
+    // 进度条
+    public static void Bar(double x, double y, double w, double h, double frac, int col) {
+        G.RRect(x, y, w, h, h / 2, 0x60000000);
+        if (frac > 0) { G.RGrad(x, y, Math.Max(h, w * Ease.Clamp01(frac)), h, h / 2, G.Lerp(col, 0xFFFFFFFF, 0.25), col); }
+        G.RStroke(x, y, w, h, h / 2, 0x40FFFFFF, 1);
+    }
+
+    // 按钮：文字按宽度自动缩字号（外文更长）
+    public static bool Btn(double x, double y, double w, double h, string label, int col, bool en, double size) {
+        return Ui.Button(x, y, w, h, label, col, en, Tr.Fit(label, (w - 18) * 0.92, size, 9));
+    }
+    // 单行文字：超宽自动缩字号
+    // 粗体比 G.Measure 量出的宽约 8%，留余量
+    public static double FitSize(string s, double maxW, double size, bool bold) { return Tr.Fit(s, bold ? maxW * 0.92 : maxW, size, 8); }
+    public static void FitL(double x, double y, string s, int col, double maxW, double size, bool bold) { G.TextL(x, y, s, col, Chrome.FitSize(s, maxW, size, bold), bold); }
+    public static void FitC(double x, double y, string s, int col, double maxW, double size, bool bold) { G.TextC(x, y, s, col, Chrome.FitSize(s, maxW, size, bold), bold); }
+    public static void FitR(double x, double y, string s, int col, double maxW, double size, bool bold) { G.TextR(x, y, s, col, Chrome.FitSize(s, maxW, size, bold), bold); }
+    // 段落：按语言断行，放不下时缩字号；返回下一行 y
+    public static double Para(double x, double y, double maxW, double maxH, string s, int col, double size) {
+        double sz = size;
+        while (sz > 9 && Tr.Wrap(s, maxW, sz).Count * sz * 1.42 > maxH) { sz = sz - 1; }
+        return Tr.TextWrap(x, y, maxW, s, col, sz, sz * 1.42);
+    }
+
+    // 大卡片按钮（菜单模式选择）
+    public static bool Card(double x, double y, double w, double h, string glyph, string title, string sub, int col, bool locked) {
+        bool hov = !locked && Ui.Hit(x, y, w, h);
+        double lift = hov ? 4 : 0;
+        double yy = y - lift;
+        G.Shadow(x, yy + 8, w, h, 16, hov ? 22 : 14, 0x90000000);
+        G.RGrad(x, yy, w, h, 16, locked ? 0xFF3A3430 : G.Lerp(col, 0xFFFFFFFF, hov ? 0.12 : 0.0), locked ? 0xFF221E1C : G.Lerp(col, 0xFF000000, 0.5));
+        G.RStroke(x, yy, w, h, 16, hov ? BPal.gold : G.A(BPal.gold, 0.35), hov ? 2 : 1.2);
+        G.Glow(x + 44, yy + h / 2, 40, G.A(0xFFFFFFFF, 0.12), 120);
+        G.Circle(x + 44, yy + h / 2, 27, 0x40000000);
+        G.Ring(x + 44, yy + h / 2, 27, G.A(BPal.gold, 0.6), 1.5);
+        G.TextC(x + 44, yy + h / 2, glyph, locked ? 0xFF8A7F76 : 0xFFFFF4DC, 26, true);
+        Chrome.FitL(x + 84, yy + h / 2 - 11, title, locked ? 0xFF9A9088 : 0xFFFFF4DC, w - 98, 21, true);
+        Chrome.FitL(x + 84, yy + h / 2 + 15, sub, locked ? 0xFF7A7068 : G.A(0xFFFFF4DC, 0.7), w - 96, 13, false);
+        if (hov && Ui.clicked) { Ui.clicked = false; Sfx.Button(); return true; }
+        return false;
+    }
+
+    // 分段滑条（0..1，11 档），返回新值
+    public static double Slider(double x, double y, double w, string label, double v) {
+        Chrome.FitL(x, y + 14, label, BPal.text, 66, 17, true);
+        double bx = x + 110; double bw = w - 110 - 60;
+        int segs = 10;
+        double sw = bw / segs;
+        int cur = (int)Math.Round(v * segs);
+        if (Ui.Button(bx - 38, y, 30, 28, "−", BPal.btn2, cur > 0, 16)) { cur = cur - 1; }
+        for (int i = 0; i < segs; i = i + 1) {
+            double sx = bx + i * sw;
+            bool on = i < cur;
+            G.RRect(sx + 2, y + 4, sw - 4, 20, 4, on ? G.Lerp(BPal.btn, BPal.gold, i / 10.0) : 0x50000000);
+            if (Ui.Click(sx, y, sw, 28)) { cur = i + 1; if (i == 0 && cur == 1 && v > 0.05 && v < 0.15) { cur = 0; } Sfx.Button(); }
+        }
+        if (Ui.Button(bx + bw + 8, y, 30, 28, "+", BPal.btn2, cur < segs, 16)) { cur = cur + 1; }
+        G.TextR(x + w + 40, y + 14, Convert.ToString(cur * 10) + "%", BPal.sub, 14, false);
+        return cur / (double)segs;
+    }
+    public static bool Toggle(double x, double y, double w, string label, string hint, bool on) {
+        double ls = Tr.Fit(label, w - 76, 17, 11);
+        G.TextL(x, y + 14, label, BPal.text, ls, true);
+        double hx = x + G.Measure(label, ls) * 1.1 + 12;
+        if (hint != null && hx + G.Measure(hint, 12) < x + w - 72) { G.TextL(hx, y + 15, hint, BPal.dim, Tr.Fit(hint, x + w - 72 - hx, 13, 10), false); }
+        double tx = x + w - 64;
+        G.RRect(tx, y + 2, 60, 26, 13, on ? BPal.good : 0x70000000);
+        G.RStroke(tx, y + 2, 60, 26, 13, 0x50FFFFFF, 1);
+        G.Circle(on ? tx + 47 : tx + 13, y + 15, 10, 0xFFFFF6E6);
+        if (Ui.Click(x, y, w, 30)) { Sfx.Button(); return !on; }
+        return on;
+    }
+
+    // 段位徽章
+    public static void RankBadge(double cx, double cy, double r, int rank, int stars, int starsPer, string name) {
+        int[] cols = new int[] { 0xFF8A6A4A, 0xFF9A7A50, 0xFFA8A8B0, 0xFFC8C8D0, 0xFFD8A840, 0xFFE8C050, 0xFF4FB0C8, 0xFF60C8E0, 0xFFB070E0, 0xFFE04848, 0xFFFF7040, 0xFFFFD040 };
+        int col = cols[Math.Min(rank, cols.Length - 1)];
+        G.Glow(cx, cy, r * 1.8, G.A(col, 0.35), 140);
+        G.Circle(cx, cy + 3, r, 0x90000000);
+        G.Circle(cx, cy, r, G.Lerp(col, 0xFF000000, 0.45));
+        G.Circle(cx, cy - 1, r - 3, col);
+        G.Ring(cx, cy - 1, r - 8, 0x90FFFFFF, 1.5);
+        List<string> ch = Txt.Chars(name);
+        double fs = Tr.Fit(name, r * 1.62, ch.Count <= 2 ? r * 0.62 : r * 0.44, 8);
+        List<string> ws = name.Split(' ');
+        if (fs < r * 0.34 && ws.Count >= 2) {
+            // 外文段位名太长：拆两行
+            string a = ws[0]; string b = name.Substring(a.Length + 1);
+            double f2 = Math.Min(Tr.Fit(a, r * 1.5, r * 0.4, 8), Tr.Fit(b, r * 1.5, r * 0.4, 8));
+            G.TextC(cx, cy - 1 - f2 * 0.6, a, 0xFF1A1008, f2, true);
+            G.TextC(cx, cy - 1 + f2 * 0.6, b, 0xFF1A1008, f2, true);
+        } else {
+            G.TextC(cx, cy - 1, name, 0xFF1A1008, fs, true);
+        }
+        for (int i = 0; i < starsPer; i = i + 1) {
+            double sx = cx + (i - (starsPer - 1) / 2.0) * 18;
+            Chrome.Star(sx, cy + r + 12, 7, i < stars ? 0xFFFFD34D : 0x60FFFFFF);
+        }
+    }
+    public static void Star(double cx, double cy, double r, int col) {
+        G.Diamond(cx, cy, r, col);
+        G.Diamond(cx, cy, r * 0.55, G.Lerp(col, 0xFFFFFFFF, 0.35));
+    }
+}
+
+// 转场：淡入
+public class Trans {
+    public static double t = 1;
+    public static void Go() { Trans.t = 0; BAud.PlayG("page", 0.6); }
+    public static void Update(double dt) { Trans.t = Math.Min(1, Trans.t + dt / 0.35); }
+    public static void Draw() {
+        if (Trans.t >= 1) { return; }
+        double a = 1 - Ease.OutCubic(Trans.t);
+        G.Rect(-G.ox, -G.oy, G.stageW, G.stageH, G.A(BPal.ink, a * 0.9));
+    }
+}
+
+// 数值滚动
+public class Roll {
+    public double shown; public double target;
+    public void Set(double v) { this.target = v; }
+    public void Snap(double v) { this.target = v; this.shown = v; }
+    public void Update(double dt) { this.shown = Ease.Approach(this.shown, this.target, 9, dt); if (Math.Abs(this.shown - this.target) < 0.5) { this.shown = this.target; } }
+    public string Text() { return Convert.ToString((int)Math.Round(this.shown)); }
+}
+
+// 成就解锁弹窗
+public class Popups {
+    public static double t = -1;
+    public static Ach cur;
+    public static void Update(Prof p, double dt) {
+        if (Popups.cur == null && p.popups.Count > 0) {
+            Popups.cur = p.popups[0]; p.popups.RemoveAt(0); Popups.t = 0;
+            BAud.Play("ach");
+        }
+        if (Popups.cur != null) { Popups.t = Popups.t + dt; if (Popups.t > 3.2) { Popups.cur = null; } }
+    }
+    public static void Draw() {
+        if (Popups.cur == null) { return; }
+        double inT = Ease.OutBack(Math.Min(1, Popups.t / 0.35));
+        double outT = Popups.t > 2.8 ? (Popups.t - 2.8) / 0.4 : 0;
+        double w = 340; double h = 74;
+        double x = G.W - 16 - w * inT + outT * (w + 30);
+        double y = 16;
+        G.Shadow(x, y + 4, w, h, 14, 16, 0xC0000000);
+        G.RGrad(x, y, w, h, 14, 0xFF4A3216, 0xFF2A1A0A);
+        G.RStroke(x, y, w, h, 14, BPal.gold, 2);
+        G.Glow(x + 38, y + h / 2, 44, G.A(BPal.gold, 0.4 + 0.3 * Math.Sin(Popups.t * 8)), 140);
+        Chrome.Star(x + 38, y + h / 2, 18, 0xFFFFD34D);
+        Chrome.FitL(x + 70, y + 24, Tr.F("ui.ach_unlocked", "成就解锁 · {0}", Prof.AName(Popups.cur)), BPal.gold, w - 84, 18, true);
+        Chrome.FitL(x + 70, y + 50, Prof.ADesc(Popups.cur), BPal.text, w - 84, 14, false);
+    }
+}
+
+// 设置页：声音、对局选项（游戏自己画在 extraX/extraY）、语言、全屏、操作说明、重置存档
+public class SettingsView {
+    public int confirm;      // 0 无；1 第一次确认；2 最后确认
+    public bool picking;     // 语言选择层
+    public double y0 = 80;
+    // 返回 1 关闭、2 已重置、3 切换了语言（游戏据此刷新缓存的文字）
+    public int Draw(Prof p, string[] help, int extraRows) {
+        double x = 240; double w = 800; double h = 560; double y = 80;
+        Ui.Dim(0.55);
+        Chrome.Panel(x, y, w, h, 22);
+        Chrome.Header(640, y + 40, Tr.T("ui.settings", "设 置"), 28);
+        double lx = x + 50; double lw = 340;
+        G.TextL(lx, y + 92, Tr.T("ui.sound", "声音"), BPal.sub, 15, true);
+        double m = Chrome.Slider(lx, y + 112, lw, Tr.T("ui.vol_master", "总音量"), BAud.master);
+        double s = Chrome.Slider(lx, y + 152, lw, Tr.T("ui.vol_sfx", "音效"), BAud.sfx);
+        double u = Chrome.Slider(lx, y + 192, lw, Tr.T("ui.vol_music", "音乐"), BAud.music);
+        if (!this.picking && (Math.Abs(m - BAud.master) > 0.001 || Math.Abs(s - BAud.sfx) > 0.001 || Math.Abs(u - BAud.music) > 0.001)) {
+            BAud.master = m; BAud.sfx = s; BAud.music = u; p.SaveVolumes(); BAud.PlayG("place", 0.8);
+        }
+        G.TextL(lx, y + 250, Tr.T("ui.game_opts", "对局选项"), BPal.sub, 15, true);
+        this.extraY = y + 268;
+        this.extraX = lx;
+        this.extraW = lw;
+        // 右栏：语言、全屏、操作说明、重置
+        double rx = x + 440; double rw = 310;
+        G.TextL(rx, y + 92, Tr.T("ui.display", "语言与显示"), BPal.sub, 15, true);
+        if (Chrome.Btn(rx, y + 106, rw, 38, Tr.F("ui.language_btn", "语言：{0}", Tr.Name(Tr.Code())), BPal.btn2, !this.picking, 15)) { this.picking = true; }
+        bool full = KitWin.IsFull();
+        bool nf = Chrome.Toggle(rx, y + 152, rw, Tr.T("ui.fullscreen", "全屏"), "F11", full);
+        if (nf != full && !this.picking) { KitWin.Toggle(); }
+        G.TextL(rx, y + 204, Tr.T("ui.help", "操作说明"), BPal.sub, 15, true);
+        G.RRect(rx, y + 218, rw, 220, 12, 0x40000000);
+        // 操作说明：整体放不下就缩字号
+        double hs = 15;
+        while (hs > 10) {
+            int n = 0;
+            for (int i = 0; i < help.Length; i = i + 1) { n = n + Tr.Wrap(help[i], rw - 28, hs).Count; }
+            if (n * hs * 1.38 + help.Length * 4 <= 200) { break; }
+            hs = hs - 1;
+        }
+        double yy = y + 230;
+        for (int i = 0; i < help.Length; i = i + 1) {
+            yy = Tr.TextWrap(rx + 14, yy, rw - 28, help[i], BPal.text, hs, hs * 1.38) + 4;
+        }
+        // 重置
+        int res = 0;
+        string rl = this.confirm == 0 ? Tr.T("ui.reset", "重置存档") : (this.confirm == 1 ? Tr.T("ui.reset_q", "确定要清空全部进度？") : Tr.T("ui.reset_q2", "再点一次：不可恢复！"));
+        if (Chrome.Btn(rx, y + 452, rw, 40, rl, this.confirm == 0 ? 0xFF5A3A32 : 0xFFB02A22, !this.picking, 15)) {
+            this.confirm = this.confirm + 1;
+            if (this.confirm >= 3) { p.Reset(); this.confirm = 0; res = 2; BAud.Play("bad"); }
+        }
+        if (this.confirm > 0 && Chrome.Btn(rx, y + 498, rw, 34, Tr.T("ui.cancel", "取消"), BPal.btn2, !this.picking, 14)) { this.confirm = 0; }
+        if (Chrome.Btn(lx, y + h - 70, 200, 46, Tr.T("ui.done", "完成"), BPal.btn, !this.picking, 18)) { this.confirm = 0; return 1; }
+        if (this.picking) {
+            if (LangPick.Draw(true)) { res = 3; }
+            if (LangPick.closed) { LangPick.closed = false; this.picking = false; }
+        }
+        return res;
+    }
+    public double extraX; public double extraY; public double extraW;
+}
+
+// 语言选择层（首次启动 / 设置页）。返回本帧是否切换了语言。
+public class LangPick {
+    public static bool closed;
+    public static bool Draw(bool closable) {
+        Ui.Dim(0.6);
+        double w = 860; double h = 450;
+        double x = 640 - w / 2; double y = 360 - h / 2;
+        Chrome.Panel(x, y, w, h, 22);
+        // 标题同时给出多语言提示，第一次启动时谁都看得懂
+        Chrome.Header(640, y + 40, Tr.T("ui.choose_lang", "选择语言"), 26);
+        G.TextC(640, y + 74, "Language · 言語 · 언어 · Язык · Idioma · Sprache · ภาษา", BPal.sub, 13, false);
+        bool ch = Tr.Picker(x + 40, y + 100, w - 80, 4 * 54 + 3 * 10);
+        if (ch) { BAud.Play("place"); }
+        if (Chrome.Btn(640 - 100, y + h - 70, 200, 46, closable ? Tr.T("ui.done", "完成") : Tr.T("ui.confirm", "确定"), BPal.btn, true, 18)) { LangPick.closed = true; }
+        return ch;
+    }
+}
+
+// 暂停菜单：返回所选项序号或 -1
+public class PauseView {
+    public static int Draw(string title, string[] items, string sub) {
+        Ui.Dim(0.6);
+        double w = 380; double h = 120 + items.Length * 58;
+        double x = 640 - w / 2; double y = 360 - h / 2;
+        Chrome.Panel(x, y, w, h, 22);
+        Chrome.Header(640, y + 42, title, 26);
+        if (sub != null) { Chrome.FitC(640, y + 78, sub, BPal.sub, w - 40, 14, false); }
+        int pick = -1;
+        for (int i = 0; i < items.Length; i = i + 1) {
+            int col = i == 0 ? BPal.btn : BPal.btn2;
+            if (Chrome.Btn(x + 50, y + 100 + i * 58, w - 100, 46, items[i], col, true, 18)) { pick = i; }
+        }
+        return pick;
+    }
+}
+
+// 成就页（分页）
+public class AchView {
+    public int page;
+    // 返回 true 表示关闭
+    public bool Draw(Prof p, double t) {
+        double x = 120; double w = 1040; double y = 50; double h = 620;
+        Chrome.Panel(x, y, w, h, 22);
+        Chrome.Header(640, y + 40, Tr.T("ui.achievements", "成 就"), 28);
+        int done = p.DoneCount();
+        G.TextC(640, y + 76, Tr.F("ui.unlocked_n", "已解锁 {0} / {1}", Convert.ToString(done), Convert.ToString(p.achs.Count)), BPal.sub, 15, false);
+        Chrome.Bar(440, y + 90, 400, 10, done / (double)Math.Max(1, p.achs.Count), BPal.gold);
+        int per = 12;
+        int pages = (p.achs.Count + per - 1) / per;
+        if (this.page >= pages) { this.page = pages - 1; }
+        if (this.page < 0) { this.page = 0; }
+        for (int k = 0; k < per; k = k + 1) {
+            int i = this.page * per + k;
+            if (i >= p.achs.Count) { break; }
+            Ach a = p.achs[i];
+            double cx = x + 40 + (k % 2) * 490; double cy = y + 120 + (k / 2) * 74;
+            G.RRect(cx, cy, 470, 64, 12, a.done ? 0x40FFD34D : 0x40000000);
+            G.RStroke(cx, cy, 470, 64, 12, a.done ? G.A(BPal.gold, 0.8) : 0x30FFFFFF, 1.2);
+            Chrome.Star(cx + 32, cy + 32, 15, a.done ? 0xFFFFD34D : 0x40FFFFFF);
+            Chrome.FitL(cx + 60, cy + 20, Prof.AName(a), a.done ? BPal.gold : BPal.text, 300, 17, true);
+            Chrome.FitL(cx + 60, cy + 43, Prof.ADesc(a), a.done ? BPal.sub : BPal.dim, 396, 13, false);
+            if (!a.done && a.target > 1) {
+                Chrome.Bar(cx + 60, cy + 54, 396, 5, a.prog / (double)a.target, BPal.btn);
+                G.TextR(cx + 456, cy + 20, Convert.ToString(a.prog) + "/" + Convert.ToString(a.target), BPal.dim, 12, false);
+            } else if (a.done) {
+                Chrome.FitR(cx + 456, cy + 20, Tr.T("ui.achieved", "已达成"), BPal.good, 90, 14, true);
+            }
+        }
+        if (pages > 1) {
+            if (Chrome.Btn(x + 40, y + h - 66, 120, 42, Tr.T("ui.prev_page", "上一页"), BPal.btn2, this.page > 0, 15)) { this.page = this.page - 1; }
+            G.TextC(x + 220, y + h - 45, Convert.ToString(this.page + 1) + " / " + Convert.ToString(pages), BPal.sub, 15, false);
+            if (Chrome.Btn(x + 280, y + h - 66, 120, 42, Tr.T("ui.next_page", "下一页"), BPal.btn2, this.page < pages - 1, 15)) { this.page = this.page + 1; }
+        }
+        return Chrome.Btn(x + w - 200, y + h - 66, 160, 42, Tr.T("ui.back", "返回"), BPal.btn, true, 16);
+    }
+}
+
+// 新手引导：高亮区域 + 说明气泡
+public class Coach {
+    public List<string> titles;
+    public List<string> bodies;
+    public List<double> rects;    // x,y,w,h
+    public List<bool> waits;      // true = 等待玩家完成操作（不显示“下一步”）
+    public int step = -1;
+    public double t;
+    public Coach() { this.titles = new List<string>(); this.bodies = new List<string>(); this.rects = new List<double>(); this.waits = new List<bool>(); }
+    public void Clear() { this.titles.Clear(); this.bodies.Clear(); this.rects.Clear(); this.waits.Clear(); this.step = -1; }
+    public void Add(string title, string body, double x, double y, double w, double h, bool wait) {
+        this.titles.Add(title); this.bodies.Add(body);
+        this.rects.Add(x); this.rects.Add(y); this.rects.Add(w); this.rects.Add(h);
+        this.waits.Add(wait);
+    }
+    public void Begin() { this.step = 0; this.t = 0; }
+    public bool Active() { return this.step >= 0 && this.step < this.titles.Count; }
+    public bool Waiting() { return this.Active() && this.waits[this.step]; }
+    public void Next() { if (this.Active()) { this.step = this.step + 1; this.t = 0; BAud.Play("star"); } }
+    public void Update(double dt) { this.t = this.t + dt; }
+    // 是否允许点击落在 (px,py)：仅高亮区域
+    public bool Allows(double px, double py) {
+        if (!this.Active()) { return true; }
+        int i = this.step * 4;
+        return px >= this.rects[i] && px < this.rects[i] + this.rects[i + 2] && py >= this.rects[i + 1] && py < this.rects[i + 1] + this.rects[i + 3];
+    }
+    // 返回 true 表示玩家选择跳过引导
+    public bool Draw() {
+        if (!this.Active()) { return false; }
+        int i = this.step * 4;
+        double x = this.rects[i]; double y = this.rects[i + 1]; double w = this.rects[i + 2]; double h = this.rects[i + 3];
+        double L = -G.ox; double T = -G.oy; double R = G.W + G.ox; double B = G.H + G.oy;
+        int dc = G.A(0xFF000000, 0.55 * Math.Min(1, this.t * 4));
+        if (w > 0) {
+            G.Rect(L, T, R - L, y - T, dc);
+            G.Rect(L, y + h, R - L, B - y - h, dc);
+            G.Rect(L, y, x - L, h, dc);
+            G.Rect(x + w, y, R - x - w, h, dc);
+            double pulse = 0.6 + 0.4 * Math.Sin(this.t * 6);
+            G.RStroke(x - 4, y - 4, w + 8, h + 8, 10, G.A(BPal.gold, pulse), 3);
+        } else {
+            G.Rect(L, T, R - L, B - T, dc);
+        }
+        // 气泡：放在高亮框下方，放不下就放上方；无框时居中
+        double bw = 420;
+        double lines = Tr.Wrap(this.bodies[this.step], bw - 40, 16).Count;
+        double bh = 96 + lines * 23;
+        double bx; double by;
+        if (w <= 0) { bx = 640 - bw / 2; by = 360 - bh / 2; }
+        else {
+            bx = Math.Max(20, Math.Min(G.W - bw - 20, x + w / 2 - bw / 2));
+            if (y + h + 16 + bh < G.H - 10) { by = y + h + 16; }
+            else if (y - 16 - bh > 10) { by = y - 16 - bh; }
+            else {
+                by = Math.Max(20, Math.Min(G.H - bh - 20, y + h / 2 - bh / 2));
+                bx = x + w + 20 + bw < G.W ? x + w + 20 : Math.Max(20, x - bw - 20);
+            }
+        }
+        double pop = Ease.OutBack(Math.Min(1, this.t / 0.3));
+        by = by + (1 - pop) * 16;
+        G.Shadow(bx, by + 4, bw, bh, 16, 18, 0xC0000000);
+        G.RGrad(bx, by, bw, bh, 16, 0xFFFFF6E2, 0xFFF0DFC0);
+        G.RStroke(bx, by, bw, bh, 16, BPal.btn, 2.5);
+        Chrome.FitL(bx + 20, by + 26, this.titles[this.step], 0xFF6A2412, bw - 100, 20, true);
+        G.TextR(bx + bw - 18, by + 26, Convert.ToString(this.step + 1) + " / " + Convert.ToString(this.titles.Count), 0xFF9A7A5A, 13, false);
+        Tr.TextWrap(bx + 20, by + 46, bw - 40, this.bodies[this.step], 0xFF3A2414, 16, 23);
+        bool skip = false;
+        if (!this.waits[this.step]) {
+            if (Chrome.Btn(bx + bw - 150, by + bh - 50, 132, 38, this.step == this.titles.Count - 1 ? Tr.T("ui.coach_go", "开始！") : Tr.T("ui.coach_next", "下一步"), BPal.btn, true, 16)) { this.Next(); }
+        } else {
+            Chrome.FitR(bx + bw - 20, by + bh - 28, Tr.T("ui.coach_wait", "请按提示操作 ▸"), G.A(0xFF8A3A1A, 0.6 + 0.4 * Math.Sin(this.t * 5)), bw - 160, 14, true);
+        }
+        if (Chrome.Btn(bx + 18, by + bh - 46, 110, 32, Tr.T("ui.coach_skip", "跳过引导"), 0xFF8A7A6A, true, 13)) { skip = true; this.step = -1; }
+        return skip;
+    }
+}

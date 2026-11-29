@@ -1,0 +1,336 @@
+using System;
+using System.Collections.Generic;
+
+namespace Xq;
+
+// 棋盘 9×10，下标 y*9+x；y=0 在上（黑方），y=9 在下（红方）。
+// 棋子：0 空；红 1帅 2仕 3相 4马 5车 6炮 7兵；黑 8将 9士 10象 11马 12车 13炮 14卒。
+// 着法编码：from*100 + to。
+public class Board {
+    public int[] sq;
+    public bool redToMove;
+    public List<int> history;     // 着法
+    public List<int> captured;    // 每步吃掉的子（0 = 无）
+    public int quiet;             // 连续未吃子步数
+
+    public Board() {
+        this.sq = new int[90];
+        this.history = new List<int>();
+        this.captured = new List<int>();
+        this.redToMove = true;
+    }
+
+    public static Board Standard() {
+        Board b = new Board();
+        int[] back = new int[] { 5, 4, 3, 2, 1, 2, 3, 4, 5 };
+        for (int x = 0; x < 9; x = x + 1) {
+            b.sq[9 * 9 + x] = back[x];
+            b.sq[0 * 9 + x] = back[x] + 7;
+        }
+        b.sq[7 * 9 + 1] = 6; b.sq[7 * 9 + 7] = 6;
+        b.sq[2 * 9 + 1] = 13; b.sq[2 * 9 + 7] = 13;
+        for (int x = 0; x < 9; x = x + 2) { b.sq[6 * 9 + x] = 7; b.sq[3 * 9 + x] = 14; }
+        return b;
+    }
+
+    public Board Clone() {
+        Board b = new Board();
+        for (int i = 0; i < 90; i = i + 1) { b.sq[i] = this.sq[i]; }
+        b.redToMove = this.redToMove;
+        for (int i = 0; i < this.history.Count; i = i + 1) { b.history.Add(this.history[i]); b.captured.Add(this.captured[i]); }
+        b.quiet = this.quiet;
+        return b;
+    }
+
+    public static bool IsRed(int p) { return p >= 1 && p <= 7; }
+    public static bool IsBlack(int p) { return p >= 8; }
+    public static int Kind(int p) { return p >= 8 ? p - 7 : p; }   // 1..7
+    public static bool Own(int p, bool red) { return red ? Board.IsRed(p) : Board.IsBlack(p); }
+
+    public int At(int x, int y) {
+        if (x < 0 || x > 8 || y < 0 || y > 9) { return -1; }
+        return this.sq[y * 9 + x];
+    }
+
+    // ---------------- 走法生成（伪合法）----------------
+    public List<int> Pseudo(bool red) {
+        List<int> res = new List<int>();
+        for (int i = 0; i < 90; i = i + 1) {
+            int p = this.sq[i];
+            if (p == 0 || !Board.Own(p, red)) { continue; }
+            this.PieceMoves(i, p, red, res);
+        }
+        return res;
+    }
+
+    void Add(List<int> res, int from, int x, int y, bool red) {
+        int t = this.At(x, y);
+        if (t < 0) { return; }
+        if (t != 0 && Board.Own(t, red)) { return; }
+        res.Add(from * 100 + y * 9 + x);
+    }
+
+    void PieceMoves(int from, int p, bool red, List<int> res) {
+        int x = from % 9; int y = from / 9;
+        int k = Board.Kind(p);
+        if (k == 1) {
+            int[] dx = new int[] { 1, -1, 0, 0 }; int[] dy = new int[] { 0, 0, 1, -1 };
+            for (int d = 0; d < 4; d = d + 1) {
+                int nx = x + dx[d]; int ny = y + dy[d];
+                if (Board.InPalace(nx, ny, red)) { this.Add(res, from, nx, ny, red); }
+            }
+        } else if (k == 2) {
+            for (int sx = -1; sx <= 1; sx = sx + 2) {
+                for (int sy = -1; sy <= 1; sy = sy + 2) {
+                    if (Board.InPalace(x + sx, y + sy, red)) { this.Add(res, from, x + sx, y + sy, red); }
+                }
+            }
+        } else if (k == 3) {
+            for (int sx = -1; sx <= 1; sx = sx + 2) {
+                for (int sy = -1; sy <= 1; sy = sy + 2) {
+                    int nx = x + 2 * sx; int ny = y + 2 * sy;
+                    if (nx < 0 || nx > 8 || ny < 0 || ny > 9) { continue; }
+                    if (red && ny < 5) { continue; }
+                    if (!red && ny > 4) { continue; }
+                    if (this.At(x + sx, y + sy) != 0) { continue; }   // 塞象眼
+                    this.Add(res, from, nx, ny, red);
+                }
+            }
+        } else if (k == 4) {
+            int[] lx = new int[] { 1, -1, 0, 0 }; int[] ly = new int[] { 0, 0, 1, -1 };
+            for (int d = 0; d < 4; d = d + 1) {
+                int legX = x + lx[d]; int legY = y + ly[d];
+                if (this.At(legX, legY) != 0) { continue; }           // 蹩马腿
+                if (lx[d] != 0) {
+                    this.Add(res, from, x + 2 * lx[d], y + 1, red);
+                    this.Add(res, from, x + 2 * lx[d], y - 1, red);
+                } else {
+                    this.Add(res, from, x + 1, y + 2 * ly[d], red);
+                    this.Add(res, from, x - 1, y + 2 * ly[d], red);
+                }
+            }
+        } else if (k == 5 || k == 6) {
+            int[] dx = new int[] { 1, -1, 0, 0 }; int[] dy = new int[] { 0, 0, 1, -1 };
+            for (int d = 0; d < 4; d = d + 1) {
+                int nx = x + dx[d]; int ny = y + dy[d];
+                bool jumped = false;
+                while (nx >= 0 && nx <= 8 && ny >= 0 && ny <= 9) {
+                    int t = this.sq[ny * 9 + nx];
+                    if (k == 5) {
+                        if (t == 0) { res.Add(from * 100 + ny * 9 + nx); }
+                        else { if (!Board.Own(t, red)) { res.Add(from * 100 + ny * 9 + nx); } break; }
+                    } else {
+                        if (!jumped) {
+                            if (t == 0) { res.Add(from * 100 + ny * 9 + nx); } else { jumped = true; }
+                        } else if (t != 0) {
+                            if (!Board.Own(t, red)) { res.Add(from * 100 + ny * 9 + nx); }
+                            break;
+                        }
+                    }
+                    nx = nx + dx[d]; ny = ny + dy[d];
+                }
+            }
+        } else {
+            int fwd = red ? -1 : 1;
+            this.Add(res, from, x, y + fwd, red);
+            bool crossed = red ? y <= 4 : y >= 5;
+            if (crossed) { this.Add(res, from, x + 1, y, red); this.Add(res, from, x - 1, y, red); }
+        }
+    }
+
+    public static bool InPalace(int x, int y, bool red) {
+        if (x < 3 || x > 5) { return false; }
+        return red ? (y >= 7 && y <= 9) : (y >= 0 && y <= 2);
+    }
+
+    public int FindKing(bool red) {
+        int k = red ? 1 : 8;
+        for (int i = 0; i < 90; i = i + 1) { if (this.sq[i] == k) { return i; } }
+        return -1;
+    }
+
+    // red 方的帅是否被攻击（含白脸将）
+    public bool InCheck(bool red) {
+        int kp = this.FindKing(red);
+        if (kp < 0) { return true; }
+        int kx = kp % 9; int ky = kp / 9;
+        // 车 / 炮 / 将：四条直线
+        int[] dx = new int[] { 1, -1, 0, 0 }; int[] dy = new int[] { 0, 0, 1, -1 };
+        for (int d = 0; d < 4; d = d + 1) {
+            int nx = kx + dx[d]; int ny = ky + dy[d];
+            int screens = 0;
+            while (nx >= 0 && nx <= 8 && ny >= 0 && ny <= 9) {
+                int t = this.sq[ny * 9 + nx];
+                if (t != 0) {
+                    if (!Board.Own(t, red)) {
+                        int k = Board.Kind(t);
+                        if (screens == 0 && (k == 5 || k == 1)) { return true; }
+                        if (screens == 1 && k == 6) { return true; }
+                    }
+                    screens = screens + 1;
+                    if (screens > 1) { break; }
+                }
+                nx = nx + dx[d]; ny = ny + dy[d];
+            }
+        }
+        // 马
+        int[] mx = new int[] { 1, 1, -1, -1, 2, 2, -2, -2 };
+        int[] my = new int[] { 2, -2, 2, -2, 1, -1, 1, -1 };
+        for (int i = 0; i < 8; i = i + 1) {
+            int t = this.At(kx + mx[i], ky + my[i]);
+            if (t <= 0 || Board.Own(t, red) || Board.Kind(t) != 4) { continue; }
+            // 马腿：靠近马那一侧
+            int legX = kx + mx[i] - (mx[i] == 2 ? 1 : (mx[i] == -2 ? -1 : 0));
+            int legY = ky + my[i] - (my[i] == 2 ? 1 : (my[i] == -2 ? -1 : 0));
+            if (this.At(legX, legY) == 0) { return true; }
+        }
+        // 兵
+        int fwd = red ? -1 : 1;   // 敌兵从我方前方来
+        int[] px = new int[] { 0, 1, -1 }; int[] py = new int[] { fwd, 0, 0 };
+        for (int i = 0; i < 3; i = i + 1) {
+            int t = this.At(kx + px[i], ky + py[i]);
+            if (t > 0 && !Board.Own(t, red) && Board.Kind(t) == 7) { return true; }
+        }
+        return false;
+    }
+
+    public void Make(int m) {
+        int f = m / 100; int t = m % 100;
+        int cap = this.sq[t];
+        this.sq[t] = this.sq[f];
+        this.sq[f] = 0;
+        this.history.Add(m);
+        this.captured.Add(cap);
+        this.quiet = cap != 0 ? 0 : this.quiet + 1;
+        this.redToMove = !this.redToMove;
+    }
+    public void Unmake() {
+        int n = this.history.Count - 1;
+        int m = this.history[n];
+        int cap = this.captured[n];
+        this.history.RemoveAt(n);
+        this.captured.RemoveAt(n);
+        int f = m / 100; int t = m % 100;
+        this.sq[f] = this.sq[t];
+        this.sq[t] = cap;
+        this.redToMove = !this.redToMove;
+        this.quiet = 0;
+    }
+
+    public List<int> Legal() {
+        bool red = this.redToMove;
+        List<int> ps = this.Pseudo(red);
+        List<int> res = new List<int>();
+        for (int i = 0; i < ps.Count; i = i + 1) {
+            this.Make(ps[i]);
+            if (!this.InCheck(red)) { res.Add(ps[i]); }
+            this.Unmake();
+        }
+        return res;
+    }
+
+    // ---------------- 记谱 ----------------
+    // style：0 简体中文记谱，1 繁体中文记谱，2 WXF（国际象棋联合会通用的字母数字记谱，非中文界面使用）
+    public static int style;
+    public static string PieceName(int p) {
+        string[] t = new string[] { "", "帅", "仕", "相", "马", "车", "炮", "兵", "将", "士", "象", "马", "车", "炮", "卒" };
+        string[] h = new string[] { "", "帥", "仕", "相", "傌", "俥", "炮", "兵", "將", "士", "象", "馬", "車", "砲", "卒" };
+        return Board.style == 1 ? h[p] : t[p];
+    }
+    // WXF 字母：K 帅将 A 仕士 E 相象 H 马 R 车 C 炮 P 兵卒
+    public static string WxfLetter(int p) { string[] t = new string[] { "", "K", "A", "E", "H", "R", "C", "P" }; return t[Board.Kind(p)]; }
+    static string RedNum(int n) { string[] t = new string[] { "一", "二", "三", "四", "五", "六", "七", "八", "九" }; return t[n - 1]; }
+
+    // 在走子之前调用
+    public string Notation(int m) {
+        int f = m / 100; int t = m % 100;
+        int p = this.sq[f];
+        bool red = Board.IsRed(p);
+        int fx = f % 9; int fy = f / 9; int tx = t % 9; int ty = t / 9;
+        int fileF = red ? 9 - fx : fx + 1;
+        int fileT = red ? 9 - tx : tx + 1;
+        bool wxf = Board.style == 2;
+        bool hant = Board.style == 1;
+        string num = "";
+        string head = wxf ? Board.WxfLetter(p) : Board.PieceName(p);
+        // 同一路有同种子：前/后（WXF 用 + / - 代替原路数）
+        int other = -1;
+        for (int y = 0; y < 10; y = y + 1) { if (y != fy && this.sq[y * 9 + fx] == p) { other = y; } }
+        if (other >= 0) {
+            bool front = red ? fy < other : fy > other;
+            if (wxf) { head = (front ? "+" : "-") + head; }
+            else { head = (front ? "前" : (hant ? "後" : "后")) + head; }
+        } else {
+            head = head + (red && !wxf ? Board.RedNum(fileF) : Convert.ToString(fileF));
+        }
+        int k = Board.Kind(p);
+        string act;
+        bool cn = red && !wxf;
+        if (fy == ty) { act = wxf ? "=" : "平"; num = cn ? Board.RedNum(fileT) : Convert.ToString(fileT); }
+        else {
+            bool forward = red ? ty < fy : ty > fy;
+            act = wxf ? (forward ? "+" : "-") : (forward ? (hant ? "進" : "进") : "退");
+            if (k == 2 || k == 3 || k == 4) { num = cn ? Board.RedNum(fileT) : Convert.ToString(fileT); }
+            else { int steps = ty > fy ? ty - fy : fy - ty; num = cn ? Board.RedNum(steps) : Convert.ToString(steps); }
+        }
+        return head + act + num;
+    }
+
+    // ---------------- FEN / ICCS ----------------
+    // 行从上（黑方底线）到下；小写黑、大写红：k a b n r c p
+    public static Board FromFen(string fen) {
+        Board b = new Board();
+        string letters = "kabnrcp";
+        int x = 0; int y = 0;
+        int i = 0;
+        while (i < fen.Length) {
+            char ch = fen[i];
+            i = i + 1;
+            if (ch == ' ') { break; }
+            if (ch == '/') { y = y + 1; x = 0; continue; }
+            if (ch >= '1' && ch <= '9') { x = x + ((int)ch - 48); continue; }
+            int lo = (int)ch;
+            bool redP = lo >= 65 && lo <= 90;
+            if (redP) { lo = lo + 32; }
+            int k = letters.IndexOf(Convert.ToString((char)lo));
+            if (k < 0 || x > 8 || y > 9) { continue; }
+            int[] map = new int[] { 1, 2, 3, 4, 5, 6, 7 };
+            int p = map[k] + (redP ? 0 : 7);
+            b.sq[y * 9 + x] = p;
+            x = x + 1;
+        }
+        b.redToMove = !(i < fen.Length && fen[i] == 'b');
+        return b;
+    }
+    public string ToFen() {
+        string letters = "kabnrcp";
+        string s = "";
+        for (int y = 0; y < 10; y = y + 1) {
+            int empty = 0;
+            for (int x = 0; x < 9; x = x + 1) {
+                int p = this.sq[y * 9 + x];
+                if (p == 0) { empty = empty + 1; continue; }
+                if (empty > 0) { s = s + Convert.ToString(empty); empty = 0; }
+                int k = Board.Kind(p) - 1;
+                string ch = letters.Substring(k, 1);
+                if (Board.IsRed(p)) { ch = ch.ToUpper(); }
+                s = s + ch;
+            }
+            if (empty > 0) { s = s + Convert.ToString(empty); }
+            if (y < 9) { s = s + "/"; }
+        }
+        return s + (this.redToMove ? " w" : " b");
+    }
+    // ICCS：文件 a..i 自红方左至右，行 0..9 自红方底线向上
+    public static int FromIccs(string s) {
+        if (s.Length < 4) { return -1; }
+        int fx = (int)s[0] - 97; int fy = 9 - ((int)s[1] - 48);
+        int tx = (int)s[2] - 97; int ty = 9 - ((int)s[3] - 48);
+        return (fy * 9 + fx) * 100 + ty * 9 + tx;
+    }
+    public static string ToIccs(int m) {
+        int f = m / 100; int t = m % 100;
+        return Convert.ToString((char)(97 + f % 9)) + Convert.ToString(9 - f / 9) + Convert.ToString((char)(97 + t % 9)) + Convert.ToString(9 - t / 9);
+    }
+    public int Count(int p) { int n = 0; for (int i = 0; i < 90; i = i + 1) { if (this.sq[i] == p) { n = n + 1; } } return n; }
+}

@@ -1,0 +1,163 @@
+P|r4k3/9/9/9/3PR4/1r1c5/9/9/9/2B1K4 w|1|白脸将|e5f5
+P|4Pa3/5k3/9/9/6N2/9/7N1/1p7/4K4/3A1AB2 w|2|快马连环|g5h7 f8f7 h3g5
+P|3k1a3/2PN1C3/3ab3b/6P2/1R7/6c2/9/2r6/9/3K1A3 w|1|单车闯宫|b5b9
+P|2b6/4a2P1/4k4/3N5/9/9/n5C2/9/1r2A1N2/1pBK1A3 w|2|马后炮|d6f5 e7f7 g3f3
+P|3a5/5k3/3P4b/9/6R2/9/7n1/9/4K4/3r1A3 w|1|白脸将|g5f5
+P|R1P1k1P2/7r1/b3b4/9/9/9/9/9/4A4/3AK4 w|2|车兵联攻|c9d9 e9e8 a9a8
+P|3k5/9/4R4/9/8N/5p3/9/8r/9/4KA3 w|1|白脸将|e7d7
+P|4Ra3/3k5/rP2ba3/9/1Cp1N1b2/9/9/9/4K4/3A1A3 w|2|车马联攻|e5c6 d8d7 e9d9
+P|3a5/9/4kaN2/6R2/9/4n4/9/4B3p/4A4/3K1A3 w|1|单车闯宫|g6e6
+P|9/4k4/2c2a3/4P4/6R2/8C/9/9/9/1p2K4 w|3|白脸将|e6e7 e8f8 e7f7 f8f7 g5f5
+P|3a5/9/b3ka2b/7R1/7C1/r8/6p2/4B4/4A4/3K1A3 w|1|单车闯宫|h6e6
+P|3a1c3/5k3/b3ba3/9/6R2/9/4R1c2/9/4K4/3A1A3 w|1|单车闯宫|g5g8
+P|3a5/3k5/2N6/9/6b2/4R4/2n6/9/4A4/5K3 w|2|单车闯宫|e4d4 c3d5 d4d5
+P|9/3kN4/4P4/9/9/9/8p/1R2B1r2/4K4/3A1A3 w|1|单车闯宫|b2d2
+P|9/4k4/9/2P1N4/2p5C/9/9/9/1p2K4/9 w|1|马后炮|i5e5
+P|8P/P4k3/b8/5C3/9/8p/1C7/9/9/3AKAB2 w|1|重炮|b3f3
+P|c2a1aN2/5k3/9/4PP3/9/R8/9/9/1p7/4K4 w|3|马兵联攻|f6f7 f8e8 f7e7 e8f8 g9h7
+P|2ba5/3k3P1/3aR4/9/2N6/9/9/9/4A4/3K1p3 w|1|快马连环|c5b7
+P|3aNa3/2C2k3/3C5/9/3r5/9/9/9/4K4/5AB2 w|1|炮打连营|d7d8
+P|3a2b2/3k5/1P7/9/5C3/3C5/n5c2/9/9/3AKAB2 w|1|白脸将|f5d5
+P|5ar2/P1Nk5/5a3/9/4R4/7n1/9/9/4K4/2BA1A3 w|1|白脸将|e5d5
+P|5a3/2c1Ck3/9/5N3/9/9/9/8c/6C1p/3AKA3 w|2|马炮联攻|g1f1 i2f2 f6h7
+P|r6P1/3ka4/3a3N1/9/9/9/4C1N2/4B4/4A4/3AK3p w|1|闷宫|e3d3
+P|5PR2/3k5/3a1a2b/8p/5N3/9/5C3/9/4A4/3AK4 w|4|马后炮|f3d3 d7e8 f5d4 e8d7 d4e6 d8e8 d3e3
+P|3k5/4N4/b8/3P2C2/9/C8/9/5p3/4K4/2BA1n3 w|2|白脸将|e8c7 d9d8 a4d4
+P|3a5/5k3/9/5P3/4N4/9/9/9/n5N2/4KA3 w|3|白脸将|e5g6 f8f9 g6h8 f9f8 f6f7
+P|5k3/2N1a4/b7b/9/4R4/9/7p1/9/9/2B1K4 w|2|白脸将|e5f5 e8f7 f5f7
+P|9/5k3/9/9/6N2/9/8r/9/1R2K4/6B2 w|2|白脸将|g5h7 f8f7 b1b7
+P|3ak4/9/b2aP2R1/6rP1/6b2/9/9/9/4K4/2BA5 w|2|单车闯宫|h7h9 g6g9 h9g9
+P|9/5k3/b3P4/9/8C/9/9/6p2/9/2BAKA1R1 w|2|车兵联攻|e7e8 f8f7 h0h7
+P|8c/9/4k1N2/4C4/9/9/9/4B3C/r8/4K4 w|1|马后炮|i2i7
+P|1N3k3/9/8P/9/3R1P3/9/1c7/4Bp3/9/3K1A3 w|5|白脸将|b9d8 f9e9 d8f7 e9e8 f7g9 e8f8 g9h7 f8e8 d5e5
+P|2P1P4/2Nk5/5C3/9/4N4/9/9/9/n8/4K4 w|2|快马连环|e5c6 d8d7 c8e7
+P|3a1a3/3k5/1P7/C8/6N2/9/5p3/9/6r2/2B1K4 w|2|白脸将|g5f7 d8d7 b7c7
+P|C1Na2C2/3ka4/9/9/6p2/9/9/9/8p/4K3c w|2|马后炮|c9b7 d8d7 a9a7
+P|2R2a3/3k5/4b4/9/9/9/5R3/1p7/4K4/3A1AB2 w|2|双车错|c9c8 d8d7 f3d3
+P|4ka3/3P5/4N3b/2P6/5P3/9/8p/4B4/9/2cK1A3 w|1|快马连环|e7g8
+P|4k4/2P6/4b4/9/4R4/9/9/2R2p3/9/4K4 w|2|双车错|e5e7 e9f9 e7f7
+P|2Ra1k3/9/b3P4/9/6b2/6C2/2r6/9/4K4/6B2 w|3|车兵联攻|c9d9 f9f8 e7e8 f8f7 d9f9
+P|3a1k3/9/3Rb3b/9/9/6p2/9/3R5/4K4/9 w|3|双车错|d7d9 f9f8 d2d8 f8f7 d9f9
+P|4Na3/2P1k4/5a3/R8/9/9/9/p3B2n1/9/3AKA3 w|2|车马联攻|a6e6 e8f8 e9d7
+P|2N2kb2/9/9/p8/2b3N2/9/9/5C3/4A4/3K4n w|1|快马连环|g5f7
+P|6b2/2Nk5/b5N2/9/9/6p2/r5C2/9/4A4/2BA1K3 w|3|马后炮|g7f9 d8e8 c8d6 e8e9 g3g9
+P|2N3r2/3ka4/3a5/9/9/9/9/4B4/1C2A4/3K5 w|1|闷宫|b1d1
+P|8r/4a4/4k4/9/2R1P4/9/9/9/4A4/3A1K3 w|2|车兵联攻|e5e6 e7d7 c5d5
+P|9/3k5/2N2C3/9/2N6/9/8P/9/4K1n2/2B6 w|3|白脸将|c5e6 d8d7 e6f8 d7d8 c7b9
+P|3k5/1P2aP3/3a5/R5C1r/7r1/9/4N4/6p2/9/5KB2 w|2|老兵搜宫|a6a9 d9d8 b8c8
+P|2b6/2PNar3/4k3b/9/1P2N4/9/9/4p4/4A4/2BnK4 w|1|快马连环|d8c6
+P|2b6/3k2N2/9/3P5/2b6/9/3R4n/7p1/4A3p/4K4 w|3|车兵联攻|d6d7 d8e8 d7d8 e8f8 d3f3
+P|9/3k1P3/b8/9/9/9/8p/9/9/3AK1Rp1 w|2|车兵联攻|f8e8 d8d7 g0g7
+P|1N1a5/4k4/5PN2/1C7/9/9/p4p3/4B4/9/3K3n1 w|3|马炮联攻|b9c7 e8e9 b6b9 d9e8 c7d9
+P|5k2N/3P5/3NbP3/4p4/6b2/6n2/9/9/4A4/4nK3 w|2|老兵搜宫|f7f8 f9e9 f8f9
+P|2b1P4/3k5/4PaN2/9/7C1/5r3/9/7R1/4K2p1/9 w|2|单车闯宫|h2d2 f4d4 d2d4
+P|1N1k1a3/4a4/b2N5/6P2/9/9/9/8p/C8/4K4 w|1|马后炮|a1d1
+P|5k3/9/9/6r2/2b2N3/9/4P4/5R3/3n5/3K2B2 w|2|车马联攻|f5g7 f9e9 f2f9
+P|2P6/3k5/8b/2r6/4R4/1p5p1/9/9/9/4K4 w|2|白脸将|e5d5 c6d6 d5d6
+P|3k5/9/b8/7r1/3C5/9/2P6/2C6/9/2B1K4 w|1|重炮|c2d2
+P|2RR1a3/5k3/4b4/9/p8/9/4r4/4B4/r8/4KA3 w|2|双车错|d9f9 f8e8 c9c8
+P|3P1k3/9/5a3/1n2N4/3N5/9/9/2r6/2r6/4K4 w|3|老兵搜宫|e6g7 f9f8 g7h9 f8f9 d9e9
+P|3akaP2/2P6/9/N8/9/9/R8/3C3p1/9/3A1KB2 w|2|车兵联攻|g9f9 e9e8 a3e3
+P|9/3P5/4k4/5P2p/N8/5N1C1/9/5p3/4A4/4K4 w|2|马后炮|f4d5 e7d7 h4d4
+P|3a5/4k1N2/8b/6P2/7C1/9/9/4B4/2p6/4KR3 w|1|马后炮|h5h8
+P|3ak4/4a4/4P4/r3R4/2b6/9/9/9/1C7/5K3 w|1|闷宫|b1b9
+P|3a5/3ka4/4N4/3P5/9/1p5nn/9/9/9/4K1B2 w|1|卧槽马|e7c6
+P|2C6/5k3/2cPb4/9/4R4/9/9/9/7p1/4K4 w|4|车兵联攻|e5f5 f8e8 d7e7 e8d8 e7e8 d8d7 f5d5
+P|2b6/5k3/3a1CP2/3N5/9/5R2p/9/p8/4K4/r2A1A3 w|2|白脸将|g7g8 f8f9 f7g7
+P|3C2b2/4ak3/3a5/5N3/6b2/9/3p5/9/4K4/3A4C w|2|白脸将|i0f0 e8f7 f6h7
+P|2b1k4/9/3P4r/4N4/9/9/9/9/7R1/4K4 w|5|老兵搜宫|h1h9 e9e8 d7d8 e8e7 h9e9 e7f7 e6g5 f7f8 d8e8
+P|9/1N3k3/1R7/9/6P2/9/9/4B4/4c4/3K1A3 w|5|车马联攻|b8d7 f8e8 d7f6 e8f8 f6h7 f8e8 h7g9 e8f8 b7f7
+P|9/3k5/b3bP3/9/9/9/2c4R1/6c2/4Kn3/2B6 w|4|车兵联攻|h3d3 d8e8 f7e7 e8e9 e7e8 e9f9 d3f3
+P|4N4/2R1a4/b3k4/9/3P5/9/9/9/3rA4/3A1K3 w|3|白脸将|c8c7 e8d7 e9g8 e7e8 c7c8
+P|3a5/2N1k4/3ab4/9/6b2/9/9/9/1C2Ap3/2B1K4 w|1|马后炮|b1b8
+P|4k4/9/9/4C4/5N3/9/9/9/4K4/Cp3A3 w|1|快马连环|f5e7
+P|3a5/1N2k4/5a3/2R6/7r1/P8/9/9/4A1r2/4K1p2 w|3|车马联攻|c6e6 e8f8 b8d7 f8f9 e6e9
+P|2baC4/4k4/b4N3/9/n2R5/4P3p/9/9/9/2nK1AB2 w|2|车马联攻|f7g9 e8e9 d5d9
+P|3a1k3/4P1n2/b2a5/9/8R/9/9/6p2/4A4/1C1K1A3 w|2|单车闯宫|i5f5 g8f6 f5f6
+P|4k1P2/9/8b/5NR2/1Cb6/9/9/r1n6/4A4/2pA1KB2 w|4|白脸将|f6d7 e9d9 d7b8 d9e9 g6e6 c5e7 e6e7
+P|4ka3/9/4c1N2/3n5/9/9/9/9/4A2C1/3A1K3 w|2|马炮联攻|h1h9 f9e8 g7f9
+P|2N6/4ak3/b3Ra3/3P2C2/9/9/8r/9/4K4/2B3c1r w|1|闷宫|g6f6
+P|4k4/9/4P4/8p/5R3/8n/r8/9/7N1/2B1K4 w|2|车兵联攻|e7e8 e9d9 f5d5
+P|5k3/3P5/3a1a3/5Pc2/9/9/9/9/4K3c/1R3nB2 w|3|白脸将|b0b9 f9f8 f6f7 f8f7 b9f9
+P|2bak4/1R7/5P2b/9/9/9/8R/7p1/9/1n1K2B2 w|3|双车错|i3e3 c9e7 e3e7 d9e8 b8b9
+P|4NP3/4k4/3a5/9/9/9/c7c/9/9/R4K3 w|4|老兵搜宫|a0e0 a3e3 e0e3 e8d8 e9f7 d8d9 f9e9
+P|3a3R1/9/4k3b/2p6/6b2/9/3R5/4B3r/5c3/3K5 w|2|双车错|h9e9 d9e8 d3d7
+P|5k3/4a4/5a3/4C4/9/6R2/9/4B4/p3A4/3A1K3 w|2|闷宫|g4g9 f9f8 e6f6
+P|9/4ak3/5a3/4C2R1/9/9/9/9/4K4/r1BA2r2 w|1|闷宫|e6f6
+P|2ba1a3/9/b3k4/P8/1n6R/p8/9/4B4/2R5c/3AK4 w|3|双车错|i5e5 e7d7 c1d1 b5d4 d1d4
+P|3a5/5k3/5a3/9/3c1R3/1c7/R8/9/9/3AKA3 w|4|白脸将|f5f7 f8f7 a3f3 b4f4 f3f4 d5f5 f4f5
+P|3aka3/9/9/3C1P3/4C1b2/9/9/9/2p1A4/3K5 w|1|炮打连营|d6e6
+P|4ka3/4aPr2/9/2C6/2b6/9/9/R3B4/9/2cK1A2n w|2|单车闯宫|a2a9 e8d9 a9d9
+P|9/4k4/3P1a3/n8/9/8R/9/4B4/c3AR3/4KA3 w|3|单车闯宫|i4e4 e8f8 f1f7 f8f7 e4f4
+P|6b2/2n1k4/2R6/3R2P2/2b6/9/9/4B4/4A4/3K1A3 w|2|双车错|c7c8 e8e7 d6d7
+P|4k4/9/5R3/4P4/R3c4/9/9/9/1c7/3AKAB2 w|4|双车错|a5a9 b1b9 a9b9 e9e8 e6e7 e8d8 f7f8
+P|3ak4/9/2NP5/9/2b3C2/6p2/9/9/7R1/5K3 w|3|车兵联攻|h1h9 e9e8 d7d8 e8d8 h9d9
+P|5aC2/5k3/4P4/R3N4/2b6/9/7p1/9/4A4/4KA3 w|3|卧槽马|a6a8 f9e8 a8e8 f8f9 e6g7
+P|3k5/9/4P4/6N1C/9/5p3/9/5r3/4K4/2r2A3 w|4|马后炮|g6f8 d9e9 e7e8 e9d9 e8e9 d9d8 i6i8
+P|3k1aN1P/4a4/9/2P6/7R1/9/3p1nn2/9/9/3AKAB2 w|2|卧槽马|h5d5 d9e9 g9f7
+P|3k2b2/9/2R6/3r5/8c/9/9/3c5/7R1/2B1K4 w|3|双车错|c7c9 d9d8 h1h8 d8d7 c9d9
+P|5k3/R5P2/b2a5/9/6b2/4p4/9/4B1R2/4A4/4KA3 w|2|双车错|a8a9 a7c9 a9c9
+P|2bkN4/6P2/2R2a2b/8n/5C3/3r5/9/9/4n4/4KA3 w|3|车马联攻|c7c9 d9d8 e9f7 d8e8 c9e9
+P|3aC4/3k5/b3Pa3/3N5/2r3b2/9/9/9/C3Ap3/p2K1AB2 w|2|马炮联攻|a1d1 c5d5 d6b7
+P|3a1P3/9/2N1ka3/4N4/4P4/9/3C5/9/4p4/5K3 w|3|马兵联攻|c7d9 e7e8 e6c7 e8d8 e5d5
+P|1R4P2/5k3/4b3N/2P6/2b6/3p5/9/4B4/4A4/3K1A2C w|3|三军合击|i7g6 f8e8 b9b8 e8e9 i0i9
+P|2b1k1P2/9/N2a5/5N3/6b2/9/4C4/9/4A2c1/1p3KB2 w|3|马炮联攻|a7c8 e9d9 e3d3 d7e8 f6d7
+P|N2aka3/7n1/7Pb/9/4N4/5C3/9/4B4/4A4/3K1A3 w|4|马炮联攻|a9c8 e9e8 f4e4 e8f8 e5g6 f8e8 c8e7
+P|5k3/2RRn4/9/2r6/2r6/9/9/9/9/4K4 w|3|双车错|d8d9 f9f8 c8e8 f8f7 d9f9
+P|3a2N2/2c2k3/P2aP3b/9/3N5/7C1/9/7p1/4A4/4KA3 w|2|马后炮|e7f7 f8f9 h4h9
+P|5a3/1P3k3/3C1a3/4P4/9/6c2/p8/9/9/1pBK1A2R w|2|单车闯宫|i0i8 g4g8 i8g8
+P|5k3/3R5/3Pb1C1b/5P3/2p6/9/9/9/9/4KAB2 w|3|车兵联攻|d8d9 f9f8 f6f7 f8f7 d9f9
+P|3a5/3k5/4P4/9/2b5c/c8/5r3/5R3/3C5/3K2B2 w|4|单车闯宫|f2d2 f3d3 d2d3 a4d4 d3d4 i5d5 d4d5
+P|4k3N/3R1PP2/5a2b/9/6b2/9/4c4/9/4K4/3A1A3 w|3|车兵联攻|f8f9 e9f9 d8d9 e3e9 d9e9
+P|r2k2b2/5R3/4b4/3P5/9/9/9/9/9/3K1A3 w|3|老兵搜宫|f8f9 d9d8 d6d7 d8e8 d7d8
+P|9/P3a4/r3k4/9/4P4/9/3C5/3r5/4K4/3A4R w|3|车兵联攻|e5e6 e7f7 i0f0 d2f2 f0f2
+P|2b4R1/9/3aka3/9/8N/9/6P2/4C4/3r5/4K4 w|4|车马联攻|i5g6 e7e8 h9h8 e8e9 g6e7 d7e8 h8h9
+P|5k1n1/9/1N4C1b/9/C1P6/9/9/3c1p3/9/2BAK4 w|2|马后炮|b7d8 f9f8 a5a8
+P|3a5/2Ck5/9/3N5/2b3b2/9/C1p6/9/8r/3AKA3 w|3|重炮|d6b7 d8d7 b7c5 d7d8 a3a8
+P|4kab2/3P5/8b/6P2/p2R5/3c5/3p5/9/4A4/2BA1K3 w|3|白脸将|d5e5 g9e7 e5e7 f9e8 e7e8
+P|2bk2b2/9/3a5/2N6/1N3P3/C8/1r1p5/7p1/9/2B1K4 w|2|马后炮|c6b8 d9d8 a4a8
+P|1r1k2b2/2P6/b8/9/1Rc6/9/9/7n1/4K4/R2A1AB2 w|5|双车错|b5b9 a7c9 c8c9 d9d8 b9b8 d8d7 a0a7 c5c7 a7c7
+P|9/C4k3/9/4PN3/9/8n/9/9/4A1R2/3K1A3 w|5|车马联攻|f6h7 f8e8 h7g9 e8e9 g9f7 e9f9 f7d8 f9e9 g1g9
+P|2Na5/5k3/b4a3/9/2b4P1/7N1/9/6C2/1p2K4/9 w|5|白脸将|g2f2 f7e8 h4f5 e8f7 f5d6 f7e8 c9d7 e8d7 d6f5
+P|6r2/3Nak3/b4N3/3P5/1C7/9/6r2/4B4/4A4/3p1K3 w|2|马后炮|d8e6 f8f9 b5f5
+P|5a3/3k5/3aN4/5N3/5C3/7c1/9/9/9/5K3 w|3|马炮联攻|f5d5 d7e8 e7c6 d8d9 f6d7
+P|5a3/5k3/2N2a3/9/9/9/7r1/4B4/9/1R2K4 w|4|车马联攻|b0b8 f9e8 c7e6 f8f9 b8b9 e8d9 b9d9
+P|2P3N2/4ak3/4N3b/9/6b2/9/9/1p4r2/3p5/4K4 w|3|卧槽马|e7g6 f8f9 g6h8 f9e9 g9f7
+P|3a5/3Ra4/4k4/9/6R2/6p2/9/9/9/3K1p2p w|4|双车错|g5g7 e8f7 d8d7 e7e8 g7g8 e8e9 d7d9
+P|3a1a3/4k4/4bP3/3P5/C8/9/9/6r2/9/3K2B2 w|3|炮兵联攻|a5e5 e7g5 d6e6 g5e7 e6e7
+P|2r2k1N1/9/2Pn5/3C5/P1bR5/9/9/4B4/9/4K4 w|3|车马联攻|h9g7 f9f8 d5f5 d7f6 f5f6
+P|2baka3/2P6/3R5/1P7/2b6/9/9/6N2/4c4/C2K1AB2 w|3|车炮联攻|d7d9 e9e8 a0a8 e8e7 d9d7
+P|9/3n5/b3k4/9/9/R7R/c8/4B4/4A4/4KA3 w|4|双车错|a4a7 d8b7 a7b7 e7e8 b7b8 e8e7 i4i7
+P|4k4/9/9/4P4/r1R6/9/8p/9/9/3AKA2r w|4|车兵联攻|c5c9 e9e8 e6e7 e8f8 e7e8 f8f7 c9f9
+P|3a5/4k4/2ra5/3RP4/9/4R4/9/6p2/p8/4KA3 w|4|白脸将|e6e7 e8d8 e7d7 c7d7 d6d7 d8d7 e4d4
+P|3ak4/4a4/8b/3N5/7R1/9/p8/9/4A4/4K4 w|3|车马联攻|d6c8 e9f9 h5f5 e8f7 f5f7
+P|9/9/b3k3b/4r4/P3P1N2/5R3/9/9/4K4/3A5 w|4|车兵联攻|e5e6 e7e8 e6e7 e8e9 e7e8 e9d9 f4d4
+P|3ak4/7N1/N2a5/3C5/9/9/9/3p5/4A4/3A1K1p1 w|3|白脸将|h8f7 e9e8 f7g9 e8e7 a7c8
+P|9/2RN5/4k4/9/2b1P1b2/9/8p/9/9/3AK4 w|4|白脸将|d8f9 e7f7 f9h8 f7e7 e5e6 e7d7 e6d6
+P|5a3/5k3/4Pa3/3R5/7n1/9/4C4/9/4K4/9 w|3|三军合击|e3f3 f7e8 e7f7 f8f7 d6f6
+P|C4a3/3NakN2/b8/9/9/9/9/r8/9/4K1B2 w|4|快马连环|d8e6 f8f7 e6g5 f7f8 g5h7 f8f7 g8h6
+P|4ka3/P8/6R2/9/6b2/9/9/3R5/5c3/3A1K3 w|4|双车错|d2e2 g5e7 g7e7 f9e8 e7e8 e9f9 e2f2
+P|4k4/2P6/5a2b/2P6/4N1b2/2C6/9/9/4p1R2/5K3 w|5|马后炮|e5f7 e9e8 f7d6 e8e9 g1e1 g5e7 e1e7 e9d9 c4d4
+P|R1b6/3k1P3/9/3N5/9/9/9/1p2B4/4K1p2/9 w|4|马兵联攻|d6b7 d8d7 b7c9 d7d8 f8e8 d8d9 c9a8
+P|3k5/4a4/2R1Na3/5P3/9/3r5/9/9/4A4/4K4 w|5|车马联攻|c7c9 d9d8 e7c6 d8d7 c9c7 d7d8 c7b7 d8d9 b7b9
+P|2b6/4N4/b3k4/9/2R6/8c/3p2p2/9/9/3K1AB2 w|3|车马联攻|c5e5 e7f7 e8g9 f7f8 e5f5
+P|2b6/5k3/4N4/9/6R2/9/9/9/4A1p2/3K1A3 w|3|车马联攻|e7d9 f8e8 d9c7 e8f8 g5f5
+P|3N5/4k4/4b4/3PP4/5C3/1N7/1c7/9/4K4/6B2 w|3|炮兵联攻|e6e7 e8e9 e7e8 e9d9 f5d5
+P|3k5/9/4b4/2R6/9/6p2/r8/4B3R/5c3/3AK4 w|5|双车错|i2i9 e7g9 i9g9 d9d8 g9g8 f1f8 g8f8 d8d7 c6c7
+P|n2a5/3k5/4b4/3P3n1/5C3/5R3/9/9/4A4/3A1K3 w|5|三军合击|d6d7 d8e8 f5e5 e7g5 f4f8 e8e9 d7e7 d9e8 f8f9
+P|3a1k3/4N4/5a2b/6P2/9/9/9/9/4K2C1/4pAp2 w|5|白脸将|e8g7 f9f8 h1f1 f7e8 g6f6 e8f7 f6f7 f8f7 g7f5
+P|3r1N3/2P2k3/3a5/4P4/6R2/9/9/9/9/3K2B2 w|3|车马联攻|g5f5 f8e8 f9g7 e8e9 f5f9
+P|2b6/5k3/6N1C/9/9/5C3/9/9/4n4/c2K5 w|5|马炮联攻|g7f5 f8e8 f5d6 e8e9 d6f7 e9e8 f7g9 e8f8 i7f7
+P|2ba1ab2/5k3/9/9/4N1nC1/9/9/9/3r5/1c2K3C w|3|马后炮|e5g6 f8f7 g6h8 f7f8 i0i8
+P|3a1k3/4a4/4P4/4N4/9/3p5/C5r2/9/9/3K1A3 w|3|炮兵联攻|a3a9 f9f8 e7d7 f8f7 a9a7
+P|1C1a1a1PR/5k3/2P6/2p6/6r2/4p4/9/4B4/4A4/3K5 w|3|车炮联攻|i9i8 g5g8 i8g8 f8f7 b9b7
+P|3k1Nr2/9/2P6/3C5/6N2/6c2/5p3/9/4A4/3K1A3 w|4|马后炮|c7d7 d9e9 g5f7 e9e8 d7e7 e8f8 d6f6
+P|4k4/4a4/8b/2NC5/2N6/6p2/9/9/4c4/3A1K3 w|4|马后炮|d6e6 e8f7 c6e7 f7e8 c5d7 e9d9 e6d6
+P|2b2kN2/4a4/9/2R6/2b6/7r1/9/p8/4K1c2/3A5 w|4|车马联攻|c6f6 f9e9 g9f7 e9f9 f7h8 f9e9 f6f9
+P|5k3/8P/b2P4b/2R6/6NC1/9/4c4/5n3/9/3K1p3 w|4|马后炮|c6f6 f9e9 g5f7 e9f9 f7g9 f9e9 h5h9
+P|3a5/4ak3/9/9/5N1N1/9/9/9/1nC6/2B1K4 w|4|白脸将|c1f1 e8f7 f5h4 f7e8 h5f4 e8f7 f4g6
+P|4k1P2/9/3a5/3P5/5R3/4C4/5r3/9/9/4K1B2 w|4|炮兵联攻|d6e6 e9d9 e4d4 d9e9 g9f9 e9e8 e6e7
+P|3k5/2c6/bP2P4/C8/2b1N4/9/7R1/9/9/2BAKAp2 w|4|三军合击|h3h9 d9d8 e5c6 c8c7 e7e8 d8d7 h9d9
+P|2ba1a3/3k5/5P2b/3N5/9/7n1/9/9/9/np2K4 w|4|老兵搜宫|d6b7 d8d7 b7c9 d7d8 c9b7 d8d7 f7e7
+P|4N4/5k3/R2a5/9/9/p8/9/7n1/5r3/4KA3 w|4|白脸将|e9d7 f8f7 d7f6 f7f8 f6h7 f8f9 a7a9
+# tries 26474 ms 768 got 30,45,45,30,12

@@ -1,67 +1,145 @@
-# 中国象棋 · XIANGQI
+# 楚河汉界（中国象棋 v3）
 
-> 点击选中己方棋子，高亮显示合法着法；极小极大 AI 对弈，将军时给出警示。
+完整的中国象棋单机游戏：六档电脑、段位赛、162 道引擎校验的杀法题、12 套开局训练、50 个实用残局、复盘分析、成就与收藏。所有美术与音效都由程序生成。
 
-用 [Zan](https://github.com/joyspinch/zan-lang) 语言写的独立游戏项目（仓库根自带 git 仓库）。完整设计与实现说明见 [`PROJECT.md`](PROJECT.md)。
+## 玩法与模式
 
-## 玩法
+| 模式 | 内容 |
+|---|---|
+| 新手教学 | 7 个互动小关：帅、车、马（蹩马腿）、炮（隔子打）、兵、相与仕、将军与绝杀。首次进入时有高亮引导；第一盘对局另有界面引导。 |
+| 段位赛 | 12 个段位（新手 → 三级 … 七段 → 特级大师），每段 3 星。赢一盘得 1 星，满 3 星升段，输棋掉星（前 3 段有新手保护）。对手档位随段位提高，不能悔棋或提示。 |
+| 自由对弈 | 六档电脑，可执红或执黑，可以悔棋、提示，左栏显示形势条。档位：蒙童、秀才、举人、进士、探花、状元。 |
+| 每日一题 | 按日期（UTC+8）从两步杀以上的题里固定选一题，统计连续天数。 |
+| 杀法闯关 | 一步杀到五步杀共 5 章，数量为 30/45/45/30/12。每章解开 5 题才能进入下一章。可以看答案，答案会自动演示。 |
+| 开局训练 | 12 套常见布局：中炮对屏风马、反宫马、顺炮、列炮、飞相、仙人指路、起马、过宫炮、士角炮、五七炮、对兵、中炮横车。执红或执黑都可以练，跟着谱走，走错时提示谱着，按失误数给 1–3 星。 |
+| 实用残局 | 25 种子力组合、50 局，例如单车胜双士、马兵胜单士、车兵胜士象全、马炮兵胜士象全、双车胜车士象全。你执红先走，电脑全力防守，要在限定回合内将死。 |
+| 双人同屏 | 两人轮流在同一屏幕上下棋。 |
+| 复盘分析 | 对局结束后由引擎逐步评估，计算在后台分片进行，界面不会卡顿。每一步标出好棋、疑问手（损失 1 兵以上）和败着（损失 2.5 兵以上），给出引擎推荐着法、形势曲线（可点击跳转）和双方准确率。 |
 
-- 点击选中己方棋子，高亮显示合法着法
-- 极小极大 AI 对弈，将军时给出警示
-- 将死对方主帅即获胜
+局外成长：
 
-## 构建
+- 31 个成就，带进度条和解锁弹窗。
+- 4 套棋盘（檀木、青石、宣纸、紫檀夜）和 4 套棋子（黄杨木、象牙、墨玉、朱漆描金），分别由段位、解题数、战胜的档位、成就数、连胜和每日题解锁。
+- 结算页会显示升降星、下一个解锁目标；输棋时指出转折点，即电脑评估跃升最大的那一步。
 
-需要 [zan-lang](https://github.com/joyspinch/zan-lang) 仓库（`zanc` 编译器、公共包与 stdlib 都在里面）：
+规则：
 
-```powershell
-git clone https://github.com/joyspinch/zan-lang.git
-$env:ZAN_HOME = 'D:/path/to/zan-lang'   # 指到刚克隆的 zan-lang 仓库根
+- 将死或困毙对方即胜。
+- 长将判负。
+- 三次重复局面判和。
+- 六十回合不吃子判和。
+- 中文记谱，同一路有两个同种子时用前/后区分。
 
-pwsh -File client/tools/build.ps1
+## 操作
+
+- 点自己的棋子选中，再点落点走子。绿点表示可以走，红圈表示可以吃。右键取消选择。
+- 快捷键：U 悔棋，H 提示，M 静音，Esc 暂停或返回，F11 切换全屏。复盘时用 ← → 或 A/D 逐步查看。
+- 设置页：总音量、音效、音乐（三者分开调）、显示路数、标记上一步、重看新手引导、棋子字母标注、语言、全屏、操作说明、重置存档（需要确认三次）。全屏状态会记住，下次启动时恢复。
+- 存档位置：`~/.zan-xiangqi/profile.txt`。每走一步都会写盘，中途退出后可以在主菜单点「继续对局」。
+
+## 语言
+
+支持 16 种语言：简体中文（源语言）、繁體中文、English、日本語、한국어、Русский、Español、Português (BR)、Deutsch、Français、Italiano、Polski、Türkçe、Tiếng Việt、ไทย、Bahasa Indonesia。
+
+- **首次启动**：先显示语言选择页，默认选中系统语言。
+- **切换语言**：在设置页的「语言」里切换，立即生效，已有的棋谱和复盘文字会一起改成新语言的记谱。
+- **翻译范围**：所有面向玩家的文字都已翻译，包括棋子名、杀法题名（按杀法形态）、残局名、开局名与说明、7 课教学、复盘评语、档位、段位、31 个成就和解锁条件。
+
+### 记谱法
+
+中文记谱（炮二平五、马8进7）依赖汉字数字和「进退平」，直译到外文既难读也不通行。所以按语言区分：
+
+| 语言 | 记谱法 | 示例 |
+|---|---|---|
+| 简体中文 | 传统中文记谱 | 炮二平五、马8进7 |
+| 繁體中文 | 中文记谱，用繁体字 | 炮二平五、馬8進7、前俥進一 |
+| 其他 14 种语言 | WXF 记谱（世界象棋联合会通用的字母数字记法，英文象棋书和网站普遍使用） | C2=5、H8+7、+R+1 |
+
+WXF 记谱的规则：
+
+- 字母代表棋子：K 帅将，A 仕士，E 相象，H 马，R 车，C 炮，P 兵卒。
+- 数字是路数，双方都从自己的右手边数 1–9。
+- `+` 进，`-` 退，`=` 平。
+- 同一路有两个同种子时，用 `+`（前）或 `-`（后）代替原来的路数，写在字母前面。
+
+棋盘上的路数标注随记谱法变化：中文模式下红方用汉字数字，WXF 模式下双方都用阿拉伯数字。
+
+棋子上的汉字和棋盘中间的「楚河 漢界」是棋具本身的图案，各语言都保留。非中文界面会在每个棋子右下角加一个 WXF 字母角标，方便不认识汉字的玩家。角标在设置里可以按语言单独开关。
+
+### 文件与检查
+
+- `lang/zh-Hans.json`：由 `python3 ../tools/lang.py extract client/src` 从源码生成，共 455 个键。
+- `lang/<code>.json`：15 种译文。
+- `lang/GLOSSARY.md`：各语言统一译名，包括棋子、将军/绝杀、档位、段位和菜单图标规则。
+- `build.sh`：先运行 `lang.py gen` 生成 `client/src/LangData.zan`，再编译。
+- 杀法题名、残局名、开局名、档位、成就等数据表文字，都在 `XqApp.PatName/EndName/OpenName/OpenDesc/TierName` 和 `DefineMeta` 里写成 `Tr.T` 字面量，所以 extract 能扫到全部键。
+
+```bash
+python3 ../tools/lang.py check client/src                              # 15 种语言 455/455，缺失 0，占位符错误 0
+python3 ../common/platform/tools/loc.py check lang --base zh-Hans --langs all   # 残留汉字 0，空串 0，错误 0
+HOME=/tmp/xq_en KIT_MUTE=1 KIT_LANG=en XQ_TOOL=shots XQ_TOUR=/tmp/xq_en_shots ./build/mac/xiangqi   # 外文巡演，缺失键会打印 [lang] missing
 ```
 
-产物：`build/xiangqi/Xiangqi.exe`（运行目录要带上它旁边的 `assets/` 与 `skins/`）。
+外文截图在 `shots/lang/`：en、ja、ru、de、th 各有主菜单、对局、设置、复盘 4 张，`picker.png` 是首次启动的语言选择页。
 
-## 运行
+## 引擎
 
-```powershell
-cd build/xiangqi
-.\Xiangqi.exe
+`client/src/XqAi.zan`：
+
+- 搜索：PVS，Zobrist 置换表，空着裁剪，迟着减枝，杀手着法和历史启发，吃子静态搜索，将军延伸，杀棋距离裁剪，重复局面判和。
+- 速度：约 350 万节点/秒，开局局面搜 8 层约 0.2 秒。
+- 档位参数见 `XqTiers`：搜索深度、思考时间、评估噪声、随机漏着率。
+- 另有「连将杀」求解器（攻方每步必须将军，守方所有应着都要考虑），用于出题、校验玩家着法和选择最顽强的防守。
+
+## 内容生成与校验（全部离线、可复现）
+
+```bash
+./build.sh                                              # → build/mac/xiangqi
+XQ_TOOL=gen    ./build/mac/xiangqi > client/tools/puzzles.txt   # 随机生成杀法题（XQ_SEED 可换种子）
+XQ_TOOL=endgen ./build/mac/xiangqi > client/tools/endgames.txt  # 生成残局并用引擎自弈验证
+python3 client/tools/mkdata.py client/tools/puzzles.txt client/tools/endgames.txt > client/src/XqData.zan
+XQ_TOOL=verify ./build/mac/xiangqi                      # 校验全部杀法题和开局（XQ_VERIFY_END=1 时同时复验残局）
+XQ_TOOL=match XQ_MATCH=3,4,12 XQ_TSCALE=60 ./build/mac/xiangqi   # 档位对战：档位 A,B,局数；思考时间按 60% 缩放
+HOME=/tmp/xqhome KIT_MUTE=1 XQ_TOOL=shots XQ_TOUR=/tmp/xqshots ./build/mac/xiangqi   # 无窗口巡演截图（锁屏也能跑）
+python3 ../tools/mac/zpx2png.py /tmp/xqshots/*.zpx
 ```
 
-## 测试
+杀法题出题方法：
 
-```powershell
-pwsh -File client/tools/test.ps1
-```
+1. 随机摆出合法残局：子在合法点位，双方都不在将军状态，将帅不照面，子力不超过上限。
+2. 用连将杀求解器找出 n 步杀，要求首着唯一，并且不存在更短的连将杀。
+3. 再用全宽 Alpha-Beta 复核，杀棋必须恰好是 2n−1 层。
+4. 按子力组合和杀法形态（马后炮、重炮、双车错、白脸将、闷宫、卧槽马、老兵搜宫等）限量，保证题目多样。
 
-## 目录结构
+玩家解题时不要求和标准答案一字不差：只要走完这步后仍能在剩余步数内强制将死，就算正确。将军着用求解器判断，非将军着用全宽搜索判断。
 
-```
-xiangqi/
-client/
-  src/      # 游戏源码（.zan 源码 + HTML 界面设计稿）
-  assets/   # 位图 / 音频素材
-  tests/    # 玩法断言用例
-  tools/    # 构建与测试脚本
-PROJECT.md
-```
+## 验证结果（2026-11-27）
 
-## 素材与授权
+- 杀法题：`XQ_TOOL=verify` 结果为 162 / 162 通过（一步到五步杀分别 30 / 45 / 45 / 30 / 12）。每题都满足：首着唯一，没有更短的连将杀，全宽引擎复核层数一致，主线合法且终局为将死。
+- 开局：12 / 12 套着法全部合法。
+- 残局：50 局（25 种组合 × 2）入库时都经过两次引擎自弈验证，守方分别思考 250 ms 和 600 ms，红方都在 6–20 回合内将死对方。限着取引擎用时的 2 倍再加 10 回合。
+- 档位对战（`XQ_TSCALE=60`，开局从 12 套布局里随机走 2–4 步，执子方轮换；A 为低档，B 为高档）：
 
-- **大背景图已改为本地程序化生成**：`client/assets/menu_bg.png`、`menu_bg2.png`、`play_bg.png` 由仓内 `client/tools/make_bgs.py` 生成（纯 numpy + PIL，无外部素材来源），重新生成命令 `python client/tools/make_bgs.py`。
-- **木纹棋盘 / 红黑棋子 / 结算面板 / 标题由图像模型生成**：这批素材源自 zan-lang 早期象棋模板，由图像模型（gpt-image-2）产出，生成管线为 zan-lang 的 `scripts/gen_assets.ps1` 与 `scripts/gen_game_art.ps1`（统一风格串见 `assets/game/style.md`，棋类品类限定词 `clean puzzle-piece iconography, flat readable shapes`），生成后做绿幕抠图与裁边缩放。逐项来源可追溯：
-  - `board_wood.png` / `piece.png` —— [zan-lang `1c586f33`](https://github.com/joyspinch/zan-lang/commit/1c586f33d5f62cb835305cbbe6e2c75128b73c7e)（提交说明原文："Xiangqi: 10 endgame drills, **gpt-image** wood/piece textures"）。
-  - `title.png` —— [zan-lang `50981b36`](https://github.com/joyspinch/zan-lang/commit/50981b364b3a9cfa5dac307bceb4cd702e96f916)（"Add xiangqi: alpha-beta AI, classic endgame drills, lacquer parlor art"）。
-  - `board_wood2.png` / `piece_red.png` / `piece_black.png` / `panel.png` —— [zan-lang `6db0e50`](https://github.com/joyspinch/zan-lang/commit/6db0e500d8bb25c2c1547a71eb481700b67cb064)（"xiangqi: 象棋美术化——真实手绘资产接入"，手绘风格即共享风格串里的 `hand-painted digital illustration`）。
-- 仓库不含任何第三方版权素材；全部位图均为本项目自产（图像模型生成或本地程序化生成）。
+| 对局 | A 胜 | 和 | B 胜 | 平均着数 |
+|---|---|---|---|---|
+| 蒙童 vs 秀才 | 0 | 1 | 19 | 58 |
+| 秀才 vs 举人 | 0 | 4 | 16 | 71 |
+| 举人 vs 进士 | 0 | 4 | 12 | 67 |
+| 进士 vs 探花 | 0 | 4 | 8 | 86 |
+| 探花 vs 状元 | 0 | 3 | 5 | 99 |
 
-## 许可
+  高一档的电脑在所有档位对战里都没有输过，档位之间强弱分明。蒙童和秀才会随机漏着，新手前 5 分钟可以赢；段位赛的对手档位随段位逐步提高。
+- 截图：`shots/` 里的 20 张图（新增语言选择页）覆盖主菜单、引导、设置、暂停、对弈、杀法、开局、残局、收藏、成就、教学、结算、复盘、段位结算，每张都人工检查过有无重叠和越界。
 
-本仓库采用 [MIT 许可](LICENSE)。依赖的 zan-lang 仓库采用 ZCSL（Zan Community Source License 1.0）。
+## 已知不足
 
-## 更多文档
+- 引擎在主线程里思考，「状元」档每步最多 3 秒，期间界面会停住；动画用的是先画一帧「思考中」再计算的办法。
+- 长将判负只做了简化：三次重复时，周期内一方步步将军就判这一方负。没有实现长捉等更细的裁决规则。
+- 残局只验证了「引擎能赢」，没有证明理论必胜；限着按引擎用时设定。
+- 开局库是常见的前几步，没有覆盖后续变化。电脑只在前 2–4 步用开局库。
+- 屏幕锁定时 GuiHost 不调度，所以截图走 `XQ_TOOL=shots` 无窗口巡演。全屏切换（设置页开关和 F11）调用 `KitWin`，在锁屏环境下没法实际看到全屏效果。
+- 外文译文由程序员按术语表撰写，没有请各语言的母语棋手审校。越南象棋界有自己的记谱习惯（如 P2-5），目前统一用 WXF。
+- 只有中文可以按「棋盘、棋子名」的汉字直接认子；外文玩家要靠字母角标。没有另做一套国际图标棋子。
+- `client/tests/` 里的旧测试还是针对 v2 接口写的，没有随这次改动更新。
 
-- [`PROJECT.md`](PROJECT.md) —— 完整设计与实现说明
-- [`client/README.md`](client/README.md) —— 客户端侧说明
+旧版源码保留在 `legacy/src-v1/`。

@@ -1,0 +1,181 @@
+using System;
+using System.Collections.Generic;
+using Kit;
+using Xq;
+
+// 棋盘与棋子美术（多套可解锁样式），全部程序化绘制。
+public class XqArt {
+    public static int boardStyle;
+    public static int pieceStyle;
+    public static bool letters;      // 棋子上加 WXF 字母角标（非中文界面默认开）
+    public static string BoardName(int i) {
+        if (i == 0) { return Tr.T("style.board0", "檀木"); }
+        if (i == 1) { return Tr.T("style.board1", "青石"); }
+        if (i == 2) { return Tr.T("style.board2", "宣纸"); }
+        return Tr.T("style.board3", "紫檀夜");
+    }
+    public static string PieceName(int i) {
+        if (i == 0) { return Tr.T("style.piece0", "黄杨木"); }
+        if (i == 1) { return Tr.T("style.piece1", "象牙"); }
+        if (i == 2) { return Tr.T("style.piece2", "墨玉"); }
+        return Tr.T("style.piece3", "朱漆描金");
+    }
+
+    public const double CELL = 58;
+
+    // 棋盘：网格左上角 (bx, by)
+    public static void Board(double bx, double by, double t) {
+        int s = XqArt.boardStyle;
+        int top = s == 0 ? 0xFFE6C080 : (s == 1 ? 0xFFBAC6C2 : (s == 2 ? 0xFFF6EEDC : 0xFF5E2C22));
+        int bot = s == 0 ? 0xFFC8984F : (s == 1 ? 0xFF8A9896 : (s == 2 ? 0xFFE4D6B8 : 0xFF341410));
+        int ln = s == 0 ? 0xFF5A3418 : (s == 1 ? 0xFF26322F : (s == 2 ? 0xFF2E2620 : 0xFFE6C47E));
+        int rim = s == 0 ? 0xFF6A4220 : (s == 1 ? 0xFF3E4A48 : (s == 2 ? 0xFF8A6A4A : 0xFFB08A44));
+        double x0 = bx - 50; double y0 = by - 54;
+        double w = 8 * CELL + 100; double h = 9 * CELL + 108;
+        G.Shadow(x0, y0 + 10, w, h, 16, 30, 0xD0000000);
+        G.RRect(x0 - 6, y0 - 6, w + 12, h + 12, 20, G.Lerp(rim, 0xFF000000, 0.35));
+        G.RGrad(x0 - 3, y0 - 3, w + 6, h + 6, 18, G.Lerp(rim, 0xFFFFFFFF, 0.15), rim);
+        G.RGrad(x0, y0, w, h, 14, top, bot);
+        // 纹理
+        if (s == 0 || s == 3) {
+            for (int i = 0; i < 22; i = i + 1) {
+                double yy = y0 + 10 + i * (h - 20) / 22.0 + Math.Sin(i * 1.7) * 4;
+                G.Line(x0 + 8, yy, x0 + w - 8, yy + Math.Sin(i * 0.9) * 7, s == 0 ? 0x16000000 : 0x22000000, 2.2);
+                if (i % 3 == 0) { G.Line(x0 + 8, yy + 5, x0 + w - 8, yy + 5 + Math.Sin(i) * 5, s == 0 ? 0x10FFFFFF : 0x0CFFFFFF, 1.2); }
+            }
+        } else if (s == 1) {
+            for (int i = 0; i < 40; i = i + 1) {
+                double px = x0 + 10 + (i * 137 % (int)(w - 20)); double py = y0 + 10 + (i * 89 % (int)(h - 20));
+                G.Glow(px, py, 14 + i % 5 * 4, 0x10000000, 120);
+            }
+        } else {
+            // 宣纸：淡墨远山
+            for (int k = 0; k < 3; k = k + 1) {
+                for (int i = 0; i < 30; i = i + 1) {
+                    double px = x0 + 20 + i * (w - 40) / 30.0;
+                    double hh = 30 + 26 * Math.Sin(i * 0.45 + k * 2.1) + 14 * Math.Sin(i * 1.3 + k);
+                    G.Rect(px, y0 + h * (0.42 + k * 0.03) - hh, (w - 40) / 30.0 + 1, hh, G.A(0xFF404040, 0.035 + k * 0.012));
+                }
+            }
+        }
+        G.RStroke(x0, y0, w, h, 14, G.Lerp(rim, 0xFF000000, 0.2), 2);
+        G.RStroke(bx - 7, by - 7, 8 * CELL + 14, 9 * CELL + 14, 2, ln, 3);
+        for (int y = 0; y < 10; y = y + 1) { G.Line(bx, by + y * CELL, bx + 8 * CELL, by + y * CELL, ln, 1.5); }
+        for (int x = 0; x < 9; x = x + 1) {
+            if (x == 0 || x == 8) { G.Line(bx + x * CELL, by, bx + x * CELL, by + 9 * CELL, ln, 1.5); }
+            else {
+                G.Line(bx + x * CELL, by, bx + x * CELL, by + 4 * CELL, ln, 1.5);
+                G.Line(bx + x * CELL, by + 5 * CELL, bx + x * CELL, by + 9 * CELL, ln, 1.5);
+            }
+        }
+        G.Line(bx + 3 * CELL, by, bx + 5 * CELL, by + 2 * CELL, ln, 1.5);
+        G.Line(bx + 5 * CELL, by, bx + 3 * CELL, by + 2 * CELL, ln, 1.5);
+        G.Line(bx + 3 * CELL, by + 7 * CELL, bx + 5 * CELL, by + 9 * CELL, ln, 1.5);
+        G.Line(bx + 5 * CELL, by + 7 * CELL, bx + 3 * CELL, by + 9 * CELL, ln, 1.5);
+        // 兵炮位花标
+        int[] marks = new int[] { 1, 2, 7, 2, 0, 3, 2, 3, 4, 3, 6, 3, 8, 3, 1, 7, 7, 7, 0, 6, 2, 6, 4, 6, 6, 6, 8, 6 };
+        for (int i = 0; i < marks.Length; i = i + 2) { XqArt.Flower(bx + marks[i] * CELL, by + marks[i + 1] * CELL, marks[i], ln); }
+        int rv = G.A(ln, 0.55);
+        G.TextC(bx + 1.5 * CELL, by + 4.5 * CELL, "楚", rv, 32, true);
+        G.TextC(bx + 2.5 * CELL, by + 4.5 * CELL, "河", rv, 32, true);
+        G.TextC(bx + 5.5 * CELL, by + 4.5 * CELL, "漢", rv, 32, true);
+        G.TextC(bx + 6.5 * CELL, by + 4.5 * CELL, "界", rv, 32, true);
+    }
+    static void Flower(double cx, double cy, int x, int col) {
+        double g = 5; double l = 10;
+        if (x > 0) {
+            G.Line(cx - g, cy - g, cx - g - l, cy - g, col, 1.3); G.Line(cx - g, cy - g, cx - g, cy - g - l, col, 1.3);
+            G.Line(cx - g, cy + g, cx - g - l, cy + g, col, 1.3); G.Line(cx - g, cy + g, cx - g, cy + g + l, col, 1.3);
+        }
+        if (x < 8) {
+            G.Line(cx + g, cy - g, cx + g + l, cy - g, col, 1.3); G.Line(cx + g, cy - g, cx + g, cy - g - l, col, 1.3);
+            G.Line(cx + g, cy + g, cx + g + l, cy + g, col, 1.3); G.Line(cx + g, cy + g, cx + g, cy + g + l, col, 1.3);
+        }
+    }
+    // 路数标注：flip=true 时黑方在下
+    public static void Files(double bx, double by, bool flip) {
+        int s = XqArt.boardStyle;
+        int col = s == 3 ? 0xB0E6C47E : 0x905A3418;
+        if (s == 1) { col = 0x9026322F; }
+        string[] rn = new string[] { "九", "八", "七", "六", "五", "四", "三", "二", "一" };
+        bool arabic = Board.style == 2;   // WXF：双方都用阿拉伯数字，各自从右往左数
+        for (int x = 0; x < 9; x = x + 1) {
+            string topS = flip ? (arabic ? Convert.ToString(9 - x) : rn[8 - x]) : Convert.ToString(x + 1);
+            string botS = flip ? Convert.ToString(9 - x) : (arabic ? Convert.ToString(9 - x) : rn[x]);
+            G.TextC(bx + x * CELL, by - 40, topS, col, 13, false);
+            G.TextC(bx + x * CELL, by + 9 * CELL + 40, botS, col, 13, false);
+        }
+    }
+
+    public static void Piece(double cx, double cy, int p, double r, double hl) {
+        bool red = Board.IsRed(p);
+        string[] rn = new string[] { "", "帥", "仕", "相", "傌", "俥", "炮", "兵" };
+        string[] bn = new string[] { "", "將", "士", "象", "馬", "車", "砲", "卒" };
+        string g = red ? rn[p] : bn[p - 7];
+        int s = XqArt.pieceStyle;
+        int face; int rim; int ink; int ring; int shine;
+        if (s == 0) { face = 0xFFEAC98A; rim = 0xFF8A6034; ink = red ? 0xFFB8231F : 0xFF1E1A1C; ring = ink; shine = 0xFFFFF2CC; }
+        else if (s == 1) { face = 0xFFF8F1E2; rim = 0xFFB4A584; ink = red ? 0xFFC0281E : 0xFF141618; ring = ink; shine = 0xFFFFFFFF; }
+        else if (s == 2) { face = red ? 0xFF2C5A44 : 0xFF1E2E28; rim = 0xFF0E1A14; ink = red ? 0xFFFF8A6A : 0xFFDDF2E4; ring = G.A(ink, 0.8); shine = 0xFF9AE0C0; }
+        else { face = red ? 0xFFB01E18 : 0xFF1C1A1C; rim = red ? 0xFF600C08 : 0xFF050505; ink = 0xFFFFDE8A; ring = 0xFFE8C060; shine = red ? 0xFFFF8070 : 0xFF707070; }
+        G.Circle(cx + 2, cy + 5, r, 0x70000000);
+        if (hl > 0) { G.Glow(cx, cy, r * 2.0, G.A(0xFFFFD36A, hl), 170); }
+        G.Circle(cx, cy + 3, r, rim);
+        G.Circle(cx, cy, r, face);
+        G.Glow(cx - r * 0.3, cy - r * 0.38, r * 0.95, G.A(shine, s == 2 ? 0.35 : 0.55), 110);
+        G.Ring(cx, cy, r - 1, G.A(0xFF000000, 0.18), 1);
+        G.Ring(cx, cy, r * 0.8, G.A(ring, 0.85), Math.Max(1, r * 0.06));
+        G.TextC(cx + 0.8, cy + 2, g, 0x30000000, r * 1.05, true);
+        G.TextC(cx, cy + 1, g, ink, r * 1.05, true);
+        if (XqArt.letters && r >= 14) {
+            // WXF 字母角标：帮助不认识汉字的玩家
+            double bx = cx + r * 0.72; double by = cy + r * 0.68; double br = r * 0.36;
+            G.Circle(bx, by, br + 1.5, 0xC0000000);
+            G.Circle(bx, by, br, red ? 0xFFB8231F : 0xFF22201E);
+            G.TextC(bx, by + 0.5, Board.WxfLetter(p), 0xFFFFF4DC, br * 1.25, true);
+        }
+    }
+
+    // 盖章文字：中日韩短词用方印，其他语言用横向长印
+    public static void Stamp(double cx, double cy, double size, double t, double angle, string text) {
+        List<string> ch = Txt.Chars(text);
+        bool square = Tr.CharWrap() && Tr.Code() != "th" && (ch.Count == 2 || ch.Count == 4);
+        if (square) { Ui.SealStamp(cx, cy, size, t, angle, text); return; }
+        double fs = size * 0.3;
+        double tw = G.Measure(text, fs);
+        if (tw > size * 1.6) { fs = fs * size * 1.6 / tw; tw = size * 1.6; }
+        double w = Math.Max(size, tw + size * 0.36); double h = size * 0.56;
+        double sc = t < 0.18 ? 2.6 - 1.6 * Ease.OutCubic(t / 0.18) : 1.0;
+        double a = t < 0.18 ? t / 0.18 : 1.0;
+        if (G.PushBox(cx, cy, w + 10, h + 10, sc, angle * 0.6, a)) {
+            double x0 = 5; double y0 = 5;
+            G.RRect(x0, y0, w, h, h * 0.16, 0xFFD3261E);
+            G.RStroke(x0 + h * 0.1, y0 + h * 0.1, w - h * 0.2, h * 0.8, h * 0.1, 0xFFFFE9D6, h * 0.05);
+            G.TextC(x0 + w / 2, y0 + h / 2, text, 0xFFFFEFE0, fs, true);
+            G.PopBox();
+        }
+    }
+
+    public static void Corners(double cx, double cy, double r, int col) {
+        double l = r * 0.4;
+        G.Line(cx - r, cy - r, cx - r + l, cy - r, col, 2.5); G.Line(cx - r, cy - r, cx - r, cy - r + l, col, 2.5);
+        G.Line(cx + r, cy - r, cx + r - l, cy - r, col, 2.5); G.Line(cx + r, cy - r, cx + r, cy - r + l, col, 2.5);
+        G.Line(cx - r, cy + r, cx - r + l, cy + r, col, 2.5); G.Line(cx - r, cy + r, cx - r, cy + r - l, col, 2.5);
+        G.Line(cx + r, cy + r, cx + r - l, cy + r, col, 2.5); G.Line(cx + r, cy + r, cx + r, cy + r - l, col, 2.5);
+    }
+    public static void Arrow(double fx, double fy, double tx, double ty, int col, double w) {
+        double dx = tx - fx; double dy = ty - fy;
+        double len = Math.Sqrt(dx * dx + dy * dy);
+        if (len < 1) { return; }
+        double ux = dx / len; double uy = dy / len;
+        double ex = tx - ux * 16; double ey = ty - uy * 16;
+        G.Line(fx + ux * 10, fy + uy * 10, ex, ey, col, w);
+        double hx = tx - ux * 6; double hy = ty - uy * 6;
+        for (int i = 0; i < 12; i = i + 1) {
+            double k = i / 12.0;
+            double bx2 = ex + (hx - ex) * k; double by2 = ey + (hy - ey) * k;
+            double half = (1 - k) * 12;
+            G.Line(bx2 - uy * half, by2 + ux * half, bx2 + uy * half, by2 - ux * half, col, 2);
+        }
+    }
+}

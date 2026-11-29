@@ -1,0 +1,160 @@
+using System;
+using System.IO;
+using System.Collections.Generic;
+using Kit;
+
+// 局外成长：成就、段位（星级晋升）、每日挑战、设置、统计。每次变动立即写盘。
+public class Ach {
+    public string id; public string name; public string desc; public int target; public int prog;
+    public bool done;
+    public Ach(string id, string name, string desc, int target) { this.id = id; this.name = name; this.desc = desc; this.target = target; }
+}
+
+public class Prof {
+    public Store st;
+    public List<Ach> achs;
+    public List<Ach> popups;
+    public List<string> rankNames;
+    public int starsPer = 3;
+    public int safeRanks = 3;      // 前几段输棋不掉星
+
+    public Prof(string app) {
+        this.app = app;
+        this.st = new Store(app, "profile");
+        this.achs = new List<Ach>();
+        this.popups = new List<Ach>();
+        this.rankNames = new List<string>();
+        BAud.master = this.I("vol_master", 8) / 10.0;
+        BAud.sfx = this.I("vol_sfx", 8) / 10.0;
+        BAud.music = this.I("vol_music", 5) / 10.0;
+    }
+
+    // ---- 通用键值 ----
+    public int I(string k, int def) { return this.st.GetInt(k, def); }
+    public void SetI(string k, int v) { this.st.SetInt(k, v); this.st.Save(); }
+    public int Inc(string k, int by) { int v = this.st.GetInt(k, 0) + by; this.st.SetInt(k, v); this.st.Save(); return v; }
+    public string S(string k, string def) { return this.st.Get(k, def); }
+    public void SetS(string k, string v) { this.st.Set(k, v); this.st.Save(); }
+    public bool Bit(string k, int i) { return (this.I(k, 0) & (1 << i)) != 0; }
+    public void SetBit(string k, int i) { this.SetI(k, this.I(k, 0) | (1 << i)); }
+    // 大位集（字符串 0/1）
+    public bool Flag(string k, int i) { string s = this.S(k, ""); return i < s.Length && s[i] == '1'; }
+    public void SetFlag(string k, int i) {
+        string s = this.S(k, "");
+        while (s.Length <= i) { s = s + "0"; }
+        s = s.Substring(0, i) + "1" + s.Substring(i + 1);
+        this.SetS(k, s);
+    }
+    public int FlagCount(string k) { string s = this.S(k, ""); int n = 0; for (int i = 0; i < s.Length; i = i + 1) { if (s[i] == '1') { n = n + 1; } } return n; }
+
+    // ---- 成就 ----
+    public void Def(string id, string name, string desc, int target) {
+        Ach a = new Ach(id, name, desc, target);
+        a.prog = this.I("a_" + id, 0);
+        a.done = a.prog >= target;
+        this.achs.Add(a);
+    }
+    Ach Find(string id) { for (int i = 0; i < this.achs.Count; i = i + 1) { if (this.achs[i].id == id) { return this.achs[i]; } } return null; }
+    void Upd(Ach a, int v) {
+        if (a == null || a.done) { return; }
+        if (v > a.target) { v = a.target; }
+        if (v == a.prog) { return; }
+        a.prog = v;
+        this.st.SetInt("a_" + a.id, v);
+        if (v >= a.target) { a.done = true; this.popups.Add(a); }
+        this.st.Save();
+    }
+    public void Bump(string id, int by) { Ach a = this.Find(id); if (a != null) { this.Upd(a, a.prog + by); } }
+    public void Max(string id, int v) { Ach a = this.Find(id); if (a != null && v > a.prog) { this.Upd(a, v); } }
+    // 成就名/描述：游戏用 Tr.T("ach.<id>.name"/"ach.<id>.desc", "中文") 定义；显示时按当前语言取
+    public static string AName(Ach a) { return Tr.T("ach." + a.id + ".name", a.name); }
+    public static string ADesc(Ach a) { return Tr.T("ach." + a.id + ".desc", a.desc); }
+    public bool Done(string id) { Ach a = this.Find(id); return a != null && a.done; }
+    public int DoneCount() { int n = 0; for (int i = 0; i < this.achs.Count; i = i + 1) { if (this.achs[i].done) { n = n + 1; } } return n; }
+
+    // ---- 段位 ----
+    public int Rank() { return this.I("rank", 0); }
+    public int Stars() { return this.I("stars", 0); }
+    // 段位名：游戏用 Tr.T("rank.<序号>", "中文") 注册；显示时按当前语言取
+    public string RankName(int r) { if (r < 0) { r = 0; } if (r >= this.rankNames.Count) { r = this.rankNames.Count - 1; } return Tr.T("rank." + Convert.ToString(r), this.rankNames[r]); }
+    // 返回 +1 升段 / -1 降段 / 0
+    public int Ladder(bool win, bool draw) {
+        int r = this.Rank(); int s = this.Stars();
+        int change = 0;
+        if (draw) { return 0; }
+        if (win) {
+            s = s + 1;
+            if (s >= this.starsPer) {
+                if (r < this.rankNames.Count - 1) { r = r + 1; s = 0; change = 1; } else { s = this.starsPer; }
+            }
+        } else {
+            if (r >= this.safeRanks) {
+                s = s - 1;
+                if (s < 0) { r = r - 1; s = this.starsPer - 1; change = -1; }
+            }
+        }
+        this.st.SetInt("rank", r); this.st.SetInt("stars", s);
+        if (r > this.I("rank_best", 0)) { this.st.SetInt("rank_best", r); }
+        this.st.Save();
+        return change;
+    }
+
+    // ---- 每日 ----
+    public static int Today() { return (int)((DateTime.GetCurrentUnixMilliseconds() + 8L * 3600000L) / 86400000L); }
+    public bool DailyDone() { return this.I("daily_day", -1) == Prof.Today(); }
+    public int DailyStreak() {
+        int last = this.I("daily_day", -1);
+        if (last < Prof.Today() - 1) { return 0; }
+        return this.I("daily_streak", 0);
+    }
+    public int CompleteDaily() {
+        int today = Prof.Today();
+        int last = this.I("daily_day", -1);
+        if (last == today) { return this.I("daily_streak", 1); }
+        int streak = last == today - 1 ? this.I("daily_streak", 0) + 1 : 1;
+        this.st.SetInt("daily_day", today); this.st.SetInt("daily_streak", streak);
+        this.st.SetInt("daily_total", this.I("daily_total", 0) + 1);
+        this.st.Save();
+        return streak;
+    }
+    public static string DateText(int day) {
+        // 由天数换算公历（UTC+8 已计入）
+        long z = (long)day + 719468L;
+        long era = z / 146097L;
+        long doe = z - era * 146097L;
+        long yoe = (doe - doe / 1460L + doe / 36524L - doe / 146096L) / 365L;
+        long y = yoe + era * 400L;
+        long doy = doe - (365L * yoe + yoe / 4L - yoe / 100L);
+        long mp = (5L * doy + 2L) / 153L;
+        long d = doy - (153L * mp + 2L) / 5L + 1L;
+        long m = mp < 10L ? mp + 3L : mp - 9L;
+        if (m <= 2L) { y = y + 1L; }
+        return Tr.F("ui.date", "{0}年{1}月{2}日", Convert.ToString(y), Convert.ToString(m), Convert.ToString(d));
+    }
+
+    // ---- 设置 ----
+    public void SaveVolumes() {
+        this.st.SetInt("vol_master", (int)Math.Round(BAud.master * 10));
+        this.st.SetInt("vol_sfx", (int)Math.Round(BAud.sfx * 10));
+        this.st.SetInt("vol_music", (int)Math.Round(BAud.music * 10));
+        this.st.Save();
+        BAud.Apply();
+    }
+    // 重置存档：清空文件后重建（保留音量）
+    public void Reset() {
+        int vm = this.I("vol_master", 8); int vs = this.I("vol_sfx", 8); int vu = this.I("vol_music", 5);
+        string dir = Environment.GetEnvironmentVariable("APPDATA");
+        if (dir == null || dir == "") {
+            string home = Environment.GetEnvironmentVariable("HOME");
+            if (home == null || home == "") { home = Path.GetTempPath(); }
+            dir = Path.Combine(home, "." + this.app);
+        } else { dir = Path.Combine(dir, this.app); }
+        File.WriteAllText(Path.Combine(dir, "profile.txt"), "");
+        this.st = new Store(this.app, "profile");
+        this.st.SetInt("vol_master", vm); this.st.SetInt("vol_sfx", vs); this.st.SetInt("vol_music", vu);
+        this.st.Save();
+        for (int i = 0; i < this.achs.Count; i = i + 1) { this.achs[i].prog = 0; this.achs[i].done = false; }
+        this.popups.Clear();
+    }
+    public string app;
+}

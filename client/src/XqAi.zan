@@ -1,0 +1,664 @@
+using System;
+using System.Collections.Generic;
+using Kit;
+
+namespace Xq;
+
+// 引擎：PVS + 置换表（Zobrist）+ 空着裁剪 + 杀手/历史启发 + 吃子静态搜索 + 将军延伸。
+// 同时提供「连将杀」求解器（攻方每步必须将军），用于生成与校验杀法题。
+public class XqAi {
+    public const int Mate = 100000;
+    const int MAXPLY = 64;
+    const int MAXM = 160;
+    const int TTN = 1 << 19;
+
+    public int[] sq;
+    public bool red;
+    long hash;
+    int[] kpos;              // 0 红帅 1 黑将
+    int ply;
+    int[] mv;
+    int[] ms;
+    int[] capStack;
+    long[] hashStack;        // 包括对局历史
+    int histBase;
+    int hsN;
+    int[] killers;
+    int[] hist;
+    long[] ttKey; int[] ttMove; int[] ttScore; int[] ttInfo;
+    static long[] zob;
+    static long zobSide;
+
+    long deadline;
+    bool stop;
+    public int nodes;
+    public int bestMove;
+    public int bestScore;
+    public int depthDone;
+    public int noise;         // 低档位：评估噪声
+    KRng rng;
+
+    public XqAi() {
+        this.sq = new int[90];
+        this.kpos = new int[2];
+        this.mv = new int[MAXPLY * MAXM];
+        this.ms = new int[MAXPLY * MAXM];
+        this.capStack = new int[MAXPLY + 4];
+        this.hashStack = new long[2048];
+        this.killers = new int[MAXPLY * 2];
+        this.hist = new int[90 * 90];
+        this.ttKey = new long[TTN]; this.ttMove = new int[TTN]; this.ttScore = new int[TTN]; this.ttInfo = new int[TTN];
+        this.rng = new KRng(77);
+        if (XqAi.zob == null) {
+            XqAi.zob = new long[15 * 90];
+            KRng r = new KRng(20261127);
+            for (int i = 0; i < XqAi.zob.Length; i = i + 1) { XqAi.zob[i] = ((long)r.Next() << 33) ^ ((long)r.Next() << 12) ^ (long)r.Next(); }
+            XqAi.zobSide = ((long)r.Next() << 33) ^ (long)r.Next();
+        }
+    }
+
+    public void Seed(int s) { this.rng = new KRng(s); }
+
+    public void Load(Board b) {
+        this.hash = 0;
+        for (int i = 0; i < 90; i = i + 1) {
+            this.sq[i] = b.sq[i];
+            if (b.sq[i] != 0) { this.hash = this.hash ^ XqAi.zob[b.sq[i] * 90 + i]; }
+            if (b.sq[i] == 1) { this.kpos[0] = i; }
+            if (b.sq[i] == 8) { this.kpos[1] = i; }
+        }
+        this.red = b.redToMove;
+        if (!this.red) { this.hash = this.hash ^ XqAi.zobSide; }
+        this.ply = 0;
+        // 对局历史（用于重复局面判和）：回放 history 计算 hash
+        Board tmp = b.Clone();
+        int n = tmp.history.Count;
+        int back = Math.Min(n, Math.Min(tmp.quiet, 200));
+        this.hsN = 0;
+        List<long> hs = new List<long>();
+        for (int k = 0; k < back; k = k + 1) { tmp.Unmake(); hs.Add(XqAi.HashOf(tmp)); }
+        for (int k = hs.Count - 1; k >= 0; k = k - 1) { this.hashStack[this.hsN] = hs[k]; this.hsN = this.hsN + 1; }
+        this.histBase = this.hsN;
+    }
+    public static long HashOf(Board b) {
+        if (XqAi.zob == null) { new XqAi(); }
+        long h = 0;
+        for (int i = 0; i < 90; i = i + 1) { if (b.sq[i] != 0) { h = h ^ XqAi.zob[b.sq[i] * 90 + i]; } }
+        if (!b.redToMove) { h = h ^ XqAi.zobSide; }
+        return h;
+    }
+
+    // ---------------- 走子 ----------------
+    void Make(int m) {
+        int f = m / 100; int t = m % 100;
+        int p = this.sq[f]; int c = this.sq[t];
+        this.hashStack[this.hsN] = this.hash; this.hsN = this.hsN + 1;
+        this.capStack[this.ply] = c;
+        this.hash = this.hash ^ XqAi.zob[p * 90 + f] ^ XqAi.zob[p * 90 + t] ^ XqAi.zobSide;
+        if (c != 0) { this.hash = this.hash ^ XqAi.zob[c * 90 + t]; }
+        this.sq[t] = p; this.sq[f] = 0;
+        if (p == 1) { this.kpos[0] = t; } else if (p == 8) { this.kpos[1] = t; }
+        this.red = !this.red;
+        this.ply = this.ply + 1;
+    }
+    void Unmake(int m) {
+        this.ply = this.ply - 1;
+        int f = m / 100; int t = m % 100;
+        int p = this.sq[t]; int c = this.capStack[this.ply];
+        this.sq[f] = p; this.sq[t] = c;
+        if (p == 1) { this.kpos[0] = f; } else if (p == 8) { this.kpos[1] = f; }
+        this.red = !this.red;
+        this.hsN = this.hsN - 1;
+        this.hash = this.hashStack[this.hsN];
+    }
+    void MakeNull() {
+        this.hashStack[this.hsN] = this.hash; this.hsN = this.hsN + 1;
+        this.hash = this.hash ^ XqAi.zobSide;
+        this.red = !this.red;
+        this.capStack[this.ply] = 0;
+        this.ply = this.ply + 1;
+    }
+    void UnmakeNull() {
+        this.ply = this.ply - 1;
+        this.red = !this.red;
+        this.hsN = this.hsN - 1;
+        this.hash = this.hashStack[this.hsN];
+    }
+
+    static bool IsRedP(int p) { return p >= 1 && p <= 7; }
+    bool Own(int p, bool r) { return r ? (p >= 1 && p <= 7) : p >= 8; }
+
+    // 生成伪合法着法到 mv[base..]，返回数量
+    int Gen(bool r, bool capsOnly) {
+        int base0 = this.ply * MAXM;
+        int n = 0;
+        int[] s = this.sq;
+        for (int from = 0; from < 90; from = from + 1) {
+            int p = s[from];
+            if (p == 0) { continue; }
+            if (r ? p > 7 : p < 8) { continue; }
+            int k = p >= 8 ? p - 7 : p;
+            int x = from % 9; int y = from / 9;
+            if (k == 5 || k == 6) {
+                for (int d = 0; d < 4; d = d + 1) {
+                    int dx = d == 0 ? 1 : (d == 1 ? -1 : 0);
+                    int dy = d == 2 ? 1 : (d == 3 ? -1 : 0);
+                    int nx = x + dx; int ny = y + dy;
+                    bool jumped = false;
+                    while (nx >= 0 && nx <= 8 && ny >= 0 && ny <= 9) {
+                        int to = ny * 9 + nx;
+                        int t = s[to];
+                        if (k == 5) {
+                            if (t == 0) { if (!capsOnly) { this.mv[base0 + n] = from * 100 + to; n = n + 1; } }
+                            else { if (!this.Own(t, r)) { this.mv[base0 + n] = from * 100 + to; n = n + 1; } break; }
+                        } else {
+                            if (!jumped) {
+                                if (t == 0) { if (!capsOnly) { this.mv[base0 + n] = from * 100 + to; n = n + 1; } } else { jumped = true; }
+                            } else if (t != 0) {
+                                if (!this.Own(t, r)) { this.mv[base0 + n] = from * 100 + to; n = n + 1; }
+                                break;
+                            }
+                        }
+                        nx = nx + dx; ny = ny + dy;
+                    }
+                }
+            } else if (k == 4) {
+                for (int d = 0; d < 8; d = d + 1) {
+                    int dx = d < 4 ? (d < 2 ? 2 : -2) : (d < 6 ? 1 : -1);
+                    int dy = d < 4 ? (d % 2 == 0 ? 1 : -1) : (d % 2 == 0 ? 2 : -2);
+                    int nx = x + dx; int ny = y + dy;
+                    if (nx < 0 || nx > 8 || ny < 0 || ny > 9) { continue; }
+                    int lx = x + (dx == 2 ? 1 : (dx == -2 ? -1 : 0));
+                    int ly = y + (dy == 2 ? 1 : (dy == -2 ? -1 : 0));
+                    if (s[ly * 9 + lx] != 0) { continue; }
+                    n = this.Push(base0, n, from, ny * 9 + nx, r, capsOnly);
+                }
+            } else if (k == 1) {
+                if (x < 5) { n = this.PalaceTo(base0, n, from, x + 1, y, r, capsOnly); }
+                if (x > 3) { n = this.PalaceTo(base0, n, from, x - 1, y, r, capsOnly); }
+                n = this.PalaceTo(base0, n, from, x, y + 1, r, capsOnly);
+                n = this.PalaceTo(base0, n, from, x, y - 1, r, capsOnly);
+            } else if (k == 2) {
+                n = this.PalaceTo(base0, n, from, x + 1, y + 1, r, capsOnly);
+                n = this.PalaceTo(base0, n, from, x + 1, y - 1, r, capsOnly);
+                n = this.PalaceTo(base0, n, from, x - 1, y + 1, r, capsOnly);
+                n = this.PalaceTo(base0, n, from, x - 1, y - 1, r, capsOnly);
+            } else if (k == 3) {
+                for (int d = 0; d < 4; d = d + 1) {
+                    int sx = d % 2 == 0 ? 1 : -1; int sy = d < 2 ? 1 : -1;
+                    int nx = x + 2 * sx; int ny = y + 2 * sy;
+                    if (nx < 0 || nx > 8 || ny < 0 || ny > 9) { continue; }
+                    if (r && ny < 5) { continue; }
+                    if (!r && ny > 4) { continue; }
+                    if (s[(y + sy) * 9 + x + sx] != 0) { continue; }
+                    n = this.Push(base0, n, from, ny * 9 + nx, r, capsOnly);
+                }
+            } else {
+                int fwd = r ? -1 : 1;
+                int ny = y + fwd;
+                if (ny >= 0 && ny <= 9) { n = this.Push(base0, n, from, ny * 9 + x, r, capsOnly); }
+                bool crossed = r ? y <= 4 : y >= 5;
+                if (crossed) {
+                    if (x < 8) { n = this.Push(base0, n, from, y * 9 + x + 1, r, capsOnly); }
+                    if (x > 0) { n = this.Push(base0, n, from, y * 9 + x - 1, r, capsOnly); }
+                }
+            }
+        }
+        return n;
+    }
+    int Push(int base0, int n, int from, int to, bool r, bool capsOnly) {
+        int t = this.sq[to];
+        if (t != 0 && this.Own(t, r)) { return n; }
+        if (capsOnly && t == 0) { return n; }
+        this.mv[base0 + n] = from * 100 + to;
+        return n + 1;
+    }
+    int PalaceTo(int base0, int n, int from, int x, int y, bool r, bool capsOnly) {
+        if (x < 3 || x > 5) { return n; }
+        if (r ? (y < 7 || y > 9) : (y < 0 || y > 2)) { return n; }
+        return this.Push(base0, n, from, y * 9 + x, r, capsOnly);
+    }
+
+    // r 方的将帅是否被攻击（含白脸将）
+    public bool Attacked(bool r) {
+        int kp = this.kpos[r ? 0 : 1];
+        int[] s = this.sq;
+        int kx = kp % 9; int ky = kp / 9;
+        for (int d = 0; d < 4; d = d + 1) {
+            int dx = d == 0 ? 1 : (d == 1 ? -1 : 0);
+            int dy = d == 2 ? 1 : (d == 3 ? -1 : 0);
+            int nx = kx + dx; int ny = ky + dy;
+            int screens = 0;
+            while (nx >= 0 && nx <= 8 && ny >= 0 && ny <= 9) {
+                int t = s[ny * 9 + nx];
+                if (t != 0) {
+                    if (!this.Own(t, r)) {
+                        int k = t >= 8 ? t - 7 : t;
+                        if (screens == 0 && (k == 5 || k == 1)) { return true; }
+                        if (screens == 1 && k == 6) { return true; }
+                    }
+                    screens = screens + 1;
+                    if (screens > 1) { break; }
+                }
+                nx = nx + dx; ny = ny + dy;
+            }
+        }
+        int enemyHorse = r ? 11 : 4;
+        for (int i = 0; i < 8; i = i + 1) {
+            int dx = i < 4 ? (i < 2 ? 2 : -2) : (i < 6 ? 1 : -1);
+            int dy = i < 4 ? (i % 2 == 0 ? 1 : -1) : (i % 2 == 0 ? 2 : -2);
+            int hx = kx + dx; int hy = ky + dy;
+            if (hx < 0 || hx > 8 || hy < 0 || hy > 9) { continue; }
+            if (s[hy * 9 + hx] != enemyHorse) { continue; }
+            // 马腿：在马一侧（靠近马的那一格，沿长边方向）
+            int lx = hx - (dx == 2 ? 1 : (dx == -2 ? -1 : 0));
+            int ly = hy - (dy == 2 ? 1 : (dy == -2 ? -1 : 0));
+            if (s[ly * 9 + lx] == 0) { return true; }
+        }
+        int enemyPawn = r ? 14 : 7;
+        int fwd = r ? -1 : 1;
+        int py = ky + fwd;
+        if (py >= 0 && py <= 9 && s[py * 9 + kx] == enemyPawn) { return true; }
+        if (kx > 0 && s[ky * 9 + kx - 1] == enemyPawn) { return true; }
+        if (kx < 8 && s[ky * 9 + kx + 1] == enemyPawn) { return true; }
+        return false;
+    }
+
+    // ---------------- 评估 ----------------
+    static int Value(int k) {
+        if (k == 5) { return 1000; }
+        if (k == 6) { return 480; }
+        if (k == 4) { return 450; }
+        if (k == 2 || k == 3) { return 200; }
+        if (k == 7) { return 100; }
+        return 0;
+    }
+    // 位置分（红方视角坐标，y=9 为己方底线）
+    static int Pst(int k, int x, int y, int oppKingX) {
+        int center = x > 4 ? 8 - x : x;     // 0..4
+        int adv = 9 - y;                      // 0..9 前进程度
+        if (k == 7) {
+            if (adv <= 4) { return adv >= 3 ? 10 + (center >= 2 ? 6 : 0) : 0; }
+            int s = 70 + (adv - 5) * 16 + center * 9;
+            if (adv == 9) { s = s - 60; }             // 底兵
+            if (adv >= 6 && adv <= 8 && x >= 3 && x <= 5) { s = s + 30; }  // 逼近九宫
+            return s;
+        }
+        if (k == 4) {
+            int s2 = center * 12;
+            if (adv >= 3 && adv <= 7) { s2 = s2 + 30; }
+            if (adv == 6 || adv == 7) { s2 = s2 + (x >= 2 && x <= 6 ? 25 : 0); }
+            if (adv == 0) { s2 = s2 - 25; }
+            if (adv == 9) { s2 = s2 - 30; }
+            return s2;
+        }
+        if (k == 5) {
+            int s3 = center * 5;
+            if (adv >= 4) { s3 = s3 + 25; }
+            if (adv == 6 || adv == 8) { s3 = s3 + 10; }
+            if (adv == 0 && (x == 0 || x == 8)) { s3 = s3 - 20; }
+            return s3;
+        }
+        if (k == 6) {
+            int s4 = 0;
+            if (x == 4) { s4 = s4 + 25; }
+            if (x == oppKingX) { s4 = s4 + 15; }
+            if (adv >= 2 && adv <= 3) { s4 = s4 + 10; }
+            if (adv == 9) { s4 = s4 + 8; }    // 沉底炮
+            return s4;
+        }
+        if (k == 1) { return (x == 4 ? 10 : 0) - (adv >= 1 ? 15 * adv : 0); }
+        if (k == 2) { return (x == 4 && adv == 1) ? 12 : 0; }
+        if (k == 3) { return (x == 4 && adv == 2) ? 12 : 0; }
+        return 0;
+    }
+
+    public int Eval() {
+        int s = 0;
+        int rAdv = 0; int bAdv = 0;   // 仕象
+        int rAtk = 0; int bAtk = 0;   // 过河强子
+        int bkx = this.kpos[1] % 9; int rkx = this.kpos[0] % 9;
+        for (int i = 0; i < 90; i = i + 1) {
+            int p = this.sq[i];
+            if (p == 0) { continue; }
+            int x = i % 9; int y = i / 9;
+            if (p <= 7) {
+                int v = XqAi.Value(p) + XqAi.Pst(p, x, y, bkx);
+                s = s + v;
+                if (p == 2 || p == 3) { rAdv = rAdv + 1; }
+                if ((p == 4 || p == 5 || p == 6) && y <= 4) { rAtk = rAtk + 1; }
+            } else {
+                int k = p - 7;
+                int v = XqAi.Value(k) + XqAi.Pst(k, 8 - x, 9 - y, 8 - rkx);
+                s = s - v;
+                if (k == 2 || k == 3) { bAdv = bAdv + 1; }
+                if ((k == 4 || k == 5 || k == 6) && y >= 5) { bAtk = bAtk + 1; }
+            }
+        }
+        // 王的安全：对方过河强子越多，缺仕象越危险
+        s = s - bAtk * (4 - rAdv) * 18;
+        s = s + rAtk * (4 - bAdv) * 18;
+        int r = this.red ? s : -s;
+        if (this.noise > 0) { r = r + this.rng.Range(this.noise * 2 + 1) - this.noise; }
+        return r + 12;   // 先手小优
+    }
+
+    // ---------------- 搜索 ----------------
+    bool TimeUp() {
+        if ((this.nodes & 2047) == 0 && DateTime.GetCurrentUnixMilliseconds() > this.deadline) { this.stop = true; }
+        return this.stop;
+    }
+
+    int OrderKey(int m, int ttm) {
+        if (m == ttm) { return 10000000; }
+        int t = this.sq[m % 100];
+        if (t != 0) {
+            int vk = t >= 8 ? t - 7 : t;
+            int ak = this.sq[m / 100]; ak = ak >= 8 ? ak - 7 : ak;
+            return 5000000 + XqAi.Value(vk) * 10 - XqAi.Value(ak) / 10;
+        }
+        int pk = this.ply * 2;
+        if (m == this.killers[pk]) { return 4000000; }
+        if (m == this.killers[pk + 1]) { return 3900000; }
+        return this.hist[(m / 100) * 90 + m % 100];
+    }
+    void SortMoves(int n, int ttm) {
+        int b = this.ply * MAXM;
+        for (int i = 0; i < n; i = i + 1) { this.ms[b + i] = this.OrderKey(this.mv[b + i], ttm); }
+        for (int i = 1; i < n; i = i + 1) {
+            int km = this.ms[b + i]; int mm = this.mv[b + i];
+            int j = i - 1;
+            while (j >= 0 && this.ms[b + j] < km) { this.ms[b + j + 1] = this.ms[b + j]; this.mv[b + j + 1] = this.mv[b + j]; j = j - 1; }
+            this.ms[b + j + 1] = km; this.mv[b + j + 1] = mm;
+        }
+    }
+
+    int Quiesce(int alpha, int beta, int qd) {
+        this.nodes = this.nodes + 1;
+        if (this.ply >= MAXPLY - 2) { return this.Eval(); }
+        int stand = this.Eval();
+        if (stand >= beta) { return stand; }
+        if (stand > alpha) { alpha = stand; }
+        if (qd <= 0 || this.TimeUp()) { return alpha; }
+        bool r = this.red;
+        int n = this.Gen(r, true);
+        this.SortMoves(n, -1);
+        int b = this.ply * MAXM;
+        for (int i = 0; i < n; i = i + 1) {
+            int m = this.mv[b + i];
+            int target = this.sq[m % 100];
+            if (target == 1 || target == 8) { return Mate - this.ply; }
+            this.Make(m);
+            if (this.Attacked(r)) { this.Unmake(m); continue; }
+            int sc = -this.Quiesce(-beta, -alpha, qd - 1);
+            this.Unmake(m);
+            if (sc >= beta) { return sc; }
+            if (sc > alpha) { alpha = sc; }
+        }
+        return alpha;
+    }
+
+    bool Repeated() {
+        for (int i = this.hsN - 4; i >= 0 && i >= this.hsN - 40; i = i - 2) {
+            if (this.hashStack[i] == this.hash) { return true; }
+        }
+        return false;
+    }
+
+    int Search(int depth, int alpha, int beta, bool allowNull) {
+        if (this.TimeUp()) { return 0; }
+        this.nodes = this.nodes + 1;
+        if (this.ply > 0 && this.Repeated()) { return 0; }
+        if (this.ply >= MAXPLY - 4) { return this.Eval(); }
+        bool r = this.red;
+        bool inCheck = this.Attacked(r);
+        if (inCheck) { depth = depth + 1; }
+        if (depth <= 0) { return this.Quiesce(alpha, beta, 6); }
+        // 杀棋距离裁剪
+        int mAlpha = -Mate + this.ply; int mBeta = Mate - this.ply - 1;
+        if (alpha < mAlpha) { alpha = mAlpha; }
+        if (beta > mBeta) { beta = mBeta; }
+        if (alpha >= beta) { return alpha; }
+        // 置换表
+        int slot = (int)(this.hash & (long)(TTN - 1));
+        int ttm = -1;
+        if (this.ttKey[slot] == this.hash) {
+            ttm = this.ttMove[slot];
+            int info = this.ttInfo[slot];
+            int td = info / 4; int flag = info % 4;
+            if (td >= depth && this.ply > 0) {
+                int ts = this.ttScore[slot];
+                if (ts > Mate - 500) { ts = ts - this.ply; } else if (ts < -Mate + 500) { ts = ts + this.ply; }
+                if (flag == 0) { return ts; }
+                if (flag == 1 && ts >= beta) { return ts; }
+                if (flag == 2 && ts <= alpha) { return ts; }
+            }
+        }
+        // 空着裁剪
+        if (allowNull && !inCheck && depth >= 3 && this.ply > 0 && beta < Mate - 500 && this.HasBigPieces(r)) {
+            this.MakeNull();
+            int ns = -this.Search(depth - 3, -beta, -beta + 1, false);
+            this.UnmakeNull();
+            if (this.stop) { return 0; }
+            if (ns >= beta) { return ns; }
+        }
+        int n = this.Gen(r, false);
+        this.SortMoves(n, ttm);
+        int b = this.ply * MAXM;
+        int legal = 0;
+        int best = -Mate - 1;
+        int bestM = -1;
+        int alpha0 = alpha;
+        for (int i = 0; i < n; i = i + 1) {
+            int m = this.mv[b + i];
+            this.Make(m);
+            if (this.Attacked(r)) { this.Unmake(m); continue; }
+            legal = legal + 1;
+            int sc;
+            if (legal == 1) {
+                sc = -this.Search(depth - 1, -beta, -alpha, true);
+            } else {
+                // 迟着减枝
+                int red2 = 0;
+                if (depth >= 3 && legal > 4 && !inCheck && this.capStack[this.ply - 1] == 0 && !this.Attacked(!r)) { red2 = 1; }
+                sc = -this.Search(depth - 1 - red2, -alpha - 1, -alpha, true);
+                if (sc > alpha && (red2 > 0 || sc < beta)) { sc = -this.Search(depth - 1, -beta, -alpha, true); }
+            }
+            this.Unmake(m);
+            if (this.stop) { return 0; }
+            if (sc > best) {
+                best = sc; bestM = m;
+                if (this.ply == 0) { this.bestMove = m; this.bestScore = sc; }
+            }
+            if (sc > alpha) { alpha = sc; }
+            if (alpha >= beta) {
+                if (this.sq[m % 100] == 0) {
+                    int pk = this.ply * 2;
+                    if (this.killers[pk] != m) { this.killers[pk + 1] = this.killers[pk]; this.killers[pk] = m; }
+                    int hi = (m / 100) * 90 + m % 100;
+                    this.hist[hi] = this.hist[hi] + depth * depth;
+                    if (this.hist[hi] > 3000000) { for (int q = 0; q < this.hist.Length; q = q + 1) { this.hist[q] = this.hist[q] / 2; } }
+                }
+                break;
+            }
+        }
+        if (legal == 0) { return -Mate + this.ply; }   // 被将死或困毙（象棋困毙判负）
+        int store = best;
+        if (store > Mate - 500) { store = store + this.ply; } else if (store < -Mate + 500) { store = store - this.ply; }
+        this.ttKey[slot] = this.hash;
+        this.ttMove[slot] = bestM;
+        this.ttScore[slot] = store;
+        this.ttInfo[slot] = depth * 4 + (best >= beta ? 1 : (best <= alpha0 ? 2 : 0));
+        return best;
+    }
+    bool HasBigPieces(bool r) {
+        int c = 0;
+        for (int i = 0; i < 90; i = i + 1) {
+            int p = this.sq[i];
+            if (p == 0 || !this.Own(p, r)) { continue; }
+            int k = p >= 8 ? p - 7 : p;
+            if (k == 4 || k == 5 || k == 6) { c = c + 1; }
+        }
+        return c >= 1;
+    }
+
+    // 返回最佳着法；maxDepth 与 ms 时间上限
+    public int Think(Board board, int maxDepth, int msLimit) {
+        this.Load(board);
+        this.deadline = DateTime.GetCurrentUnixMilliseconds() + msLimit;
+        this.stop = false;
+        this.nodes = 0;
+        this.bestMove = -1;
+        this.bestScore = 0;
+        this.depthDone = 0;
+        for (int i = 0; i < this.killers.Length; i = i + 1) { this.killers[i] = 0; }
+        for (int i = 0; i < this.hist.Length; i = i + 1) { this.hist[i] = this.hist[i] / 8; }
+        int keepM = -1; int keepS = 0;
+        for (int d = 1; d <= maxDepth; d = d + 1) {
+            this.bestMove = -1;
+            int sc = this.Search(d, -Mate - 1, Mate + 1, false);
+            if (this.stop) {
+                if (keepM < 0 && this.bestMove >= 0) { keepM = this.bestMove; keepS = this.bestScore; }
+                break;
+            }
+            keepM = this.bestMove; keepS = sc;
+            this.depthDone = d;
+            if (sc > Mate - 200 || sc < -Mate + 200) { break; }
+        }
+        this.bestMove = keepM; this.bestScore = keepS;
+        if (this.bestMove < 0) {
+            List<int> l = board.Legal();
+            if (l.Count > 0) { this.bestMove = l[0]; }
+        }
+        return this.bestMove;
+    }
+
+    // 带随机性的低档着法：在若干候选中按分值加噪挑选
+    public int ThinkWeak(Board board, int depth, int msLimit, int noise, int blunderPct) {
+        List<int> legal = board.Legal();
+        if (legal.Count == 0) { return -1; }
+        if (this.rng.Range(100) < blunderPct) {
+            // 漏着：随机着法，但不白送将帅
+            return legal[this.rng.Range(legal.Count)];
+        }
+        this.noise = noise;
+        int m = this.Think(board, depth, msLimit);
+        this.noise = 0;
+        return m;
+    }
+
+    // 评估当前局面（行棋方视角分数）
+    public int Analyse(Board board, int depth, int msLimit) {
+        this.Think(board, depth, msLimit);
+        return this.bestScore;
+    }
+
+    // 校验：side-to-move 是否在 plies 层内能将死（全宽搜索）
+    public bool HasMate(Board board, int plies) {
+        this.Load(board);
+        this.deadline = DateTime.GetCurrentUnixMilliseconds() + 20000;
+        this.stop = false;
+        this.nodes = 0;
+        for (int d = 1; d <= plies; d = d + 2) {
+            int sc = this.Search(d, -Mate - 1, Mate + 1, false);
+            if (sc > Mate - 200) { return true; }
+        }
+        return false;
+    }
+
+    // ---------------- 连将杀求解 ----------------
+    public int solveNodes;
+    // 当前局面行棋方（攻方）能否在 n 步内连将杀
+    public bool CheckMateIn(int n) {
+        bool r = this.red;
+        int cnt = this.Gen(r, false);
+        int b = this.ply * MAXM;
+        for (int i = 0; i < cnt; i = i + 1) {
+            int m = this.mv[b + i];
+            this.Make(m);
+            this.solveNodes = this.solveNodes + 1;
+            bool ok = !this.Attacked(r) && this.Attacked(!r) && this.DefendAll(n);
+            this.Unmake(m);
+            if (ok) { return true; }
+        }
+        return false;
+    }
+    // 守方（被将军）所有应着之后攻方是否还能在 n-1 步内杀；无应着 = 被将死
+    bool DefendAll(int n) {
+        bool r = this.red;
+        int cnt = this.Gen(r, false);
+        int b = this.ply * MAXM;
+        for (int i = 0; i < cnt; i = i + 1) {
+            int m = this.mv[b + i];
+            this.Make(m);
+            bool legal = !this.Attacked(r);
+            bool refuted = false;
+            if (legal) {
+                if (n <= 1) { refuted = true; }
+                else { refuted = !this.CheckMateIn(n - 1); }
+            }
+            this.Unmake(m);
+            if (refuted) { return false; }
+        }
+        return true;
+    }
+    // 连将杀解：返回所有能在 n 步内杀的首着
+    public List<int> MateFirstMoves(Board board, int n) {
+        this.Load(board);
+        List<int> res = new List<int>();
+        bool r = this.red;
+        int cnt = this.Gen(r, false);
+        int b = this.ply * MAXM;
+        List<int> cand = new List<int>();
+        for (int i = 0; i < cnt; i = i + 1) { cand.Add(this.mv[b + i]); }
+        for (int i = 0; i < cand.Count; i = i + 1) {
+            int m = cand[i];
+            this.Make(m);
+            bool ok = !this.Attacked(r) && this.Attacked(!r) && this.DefendAll(n);
+            this.Unmake(m);
+            if (ok) { res.Add(m); }
+        }
+        return res;
+    }
+    // 守方最顽强的应着：使攻方所需步数最多（找不到杀则返回让攻方无杀的着）
+    public int LongestDefense(Board board, int maxN) {
+        this.Load(board);
+        bool r = this.red;
+        int cnt = this.Gen(r, false);
+        int b = this.ply * MAXM;
+        List<int> cand = new List<int>();
+        for (int i = 0; i < cnt; i = i + 1) { cand.Add(this.mv[b + i]); }
+        int bestM = -1; int bestN = -1;
+        for (int i = 0; i < cand.Count; i = i + 1) {
+            int m = cand[i];
+            this.Make(m);
+            if (this.Attacked(r)) { this.Unmake(m); continue; }
+            int need = maxN + 1;
+            for (int k = 1; k <= maxN; k = k + 1) { if (this.CheckMateIn(k)) { need = k; break; } }
+            this.Unmake(m);
+            // 同等步数时优先吃子
+            int key = need * 10 + (board.sq[m % 100] != 0 ? 1 : 0);
+            if (key > bestN) { bestN = key; bestM = m; }
+        }
+        return bestM;
+    }
+    public int MateDistance(Board board, int maxN) {
+        this.Load(board);
+        for (int k = 1; k <= maxN; k = k + 1) { if (this.CheckMateIn(k)) { return k; } }
+        return -1;
+    }
+}
+
+// 电脑档位参数（游戏与档位对战工具共用）
+public class XqTiers {
+    public static int[] Depth = new int[] { 1, 2, 3, 5, 8, 30 };
+    public static int[] Ms = new int[] { 150, 250, 450, 900, 1800, 3000 };
+    public static int[] Noise = new int[] { 140, 60, 25, 0, 0, 0 };
+    public static int[] Blunder = new int[] { 28, 10, 3, 0, 0, 0 };
+    public static double timeScale = 1.0;
+    public static int Move(XqAi ai, Board b, int t) {
+        int ms = (int)(Ms[t] * XqTiers.timeScale);
+        if (Noise[t] > 0 || Blunder[t] > 0) { return ai.ThinkWeak(b, Depth[t], ms, Noise[t], Blunder[t]); }
+        return ai.Think(b, Depth[t], ms);
+    }
+}

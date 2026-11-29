@@ -24,7 +24,45 @@ class Program {
         return g;
     }
 
+    static void UndoTurn() {
+        XqGame game = XqGame.Create(null);
+        game.StartGame(0, 10);
+        int bx = XqGame.BX(); int by = XqGame.BY(); int c = XqGame.Cell();
+        int[] initial = new int[90]; Array.Copy(game.board, initial, 90);
+        int initialMoves = game.legal.Count;
+        // 红炮隔黑炮吃马。先在应手前撤一次，再让黑车回吃后撤一整回合。
+        int cannon = 64; int horse = 1;
+        game.OnDownPlay(bx + c, by + 7 * c, 15);
+        game.OnDownPlay(bx + c, by, 16);
+        Check(game.history.Count == 1 && game.board[horse] == 6 && game.aiTurn, "red capture committed");
+        game.OnDownPlay(XqGame.UndoX() + 100, XqGame.UndoY() + 30, 17);
+        Check(!game.aiTurn && game.board[cannon] == 6 && game.board[horse] == 11 && game.selSq == cannon, "undo during reply delay");
+        game.Tick(3000);
+        Check(game.history.Count == 0 && game.moveCount == 0, "cancel scheduled AI reply");
+        game.OnDownPlay(bx + c, by, 3001);
+        Check(game.legal.Contains(1), "black rook can recapture the cannon");
+        game.Apply(1, 3010, false);
+        Check(game.board[horse] == 12 && game.history.Count == 2 && game.redTurn, "black recapture committed");
+        game.UndoTurn(3020);
+        for (int i = 0; i < 90; i = i + 1) { Check(game.board[i] == initial[i], "paired undo left a changed square"); }
+        Check(game.rewound.fromSq == cannon && game.rewound.toSq == horse && game.legal.Count == initialMoves, "restored legal moves and visual trail");
+        Check(game.lastFrom == -1 && game.lastTo == -1 && game.parts.Count == 0 && game.pops.Count == 0, "removed old capture markers");
+        game.UndoTurn(3030);
+        Check(game.moveCount == 0 && !game.inCheck, "empty undo");
+        game.OnDownPlay(bx + c, by + 6 * c, 3040);
+        Check(game.history.Count == 1 && game.rewound == null, "play an alternate move");
+        game.AiMove(4050);
+        int prevFrom = game.lastFrom; int prevTo = game.lastTo;
+        int next = game.legal[0]; game.Apply(next, 4060, true);
+        game.UndoTurn(4070);
+        Check(game.moveCount == 2 && game.lastFrom == prevFrom && game.lastTo == prevTo, "previous last-move markers");
+        game.StartGame(1, 4100);
+        Check(game.history.Count == 0 && game.rewound == null && game.selSq == -1 && game.mode == 1, "restart clears history and trail");
+        Console.WriteLine("turn_undo OK");
+    }
+
     static void Main() {
+        UndoTurn();
         XqGame g = Setup();
         XqSearch s = new XqSearch(g, false);   // 黑方走
         int[] before = new int[90];
