@@ -1,5 +1,5 @@
 using System;
-using Game.Board;
+using Zan.Game.Board;
 
 // 象棋 AI 的无头用例：AI 迁到 Game.Board.BoardSearch 之后，
 // 该找到的棋找得到、搜完局面不脏、评估口径不翻错。
